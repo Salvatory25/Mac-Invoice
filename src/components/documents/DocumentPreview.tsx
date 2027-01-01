@@ -55,7 +55,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // =========================================================================
   if (style === 'cobalt_yellow') {
     return (
-      <div className="print-container overflow-hidden rounded-xl bg-[#4a62a8] p-5 text-white shadow-lg sm:p-8">
+      <div className="print-container mx-auto flex min-h-[1123px] w-full max-w-[900px] flex-col overflow-hidden rounded-xl bg-[#4a62a8] p-5 text-white shadow-lg sm:p-8">
         {/* Top Cobalt Header */}
         <div className="flex flex-col justify-between gap-6 sm:flex-row">
           <div className="space-y-3">
@@ -113,7 +113,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         </div>
 
         {/* Floating Yellow Header + Inner White Sheet */}
-        <div className="mt-7 overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-md">
+        <div className="mt-7 flex flex-1 flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-md">
           <div className="overflow-x-auto">
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <thead className="bg-[#f2cf57] text-neutral-900">
@@ -145,26 +145,34 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 border-t border-neutral-200 p-6 sm:grid-cols-2">
-            <div className="space-y-3 text-xs text-neutral-600">
-              {props.paymentInstructions ? (
-                <div>
-                  <p className="font-bold text-neutral-900">Payment Instructions</p>
-                  <p className="mt-1 whitespace-pre-line">{props.paymentInstructions}</p>
-                </div>
-              ) : null}
-              {props.terms ? (
-                <div>
-                  <p className="font-bold text-neutral-900">Terms &amp; Conditions</p>
-                  <p className="mt-1 whitespace-pre-line">{props.terms}</p>
-                </div>
-              ) : null}
-            </div>
+          <div className="flex justify-end border-t border-neutral-200 p-6">
             <TotalsBlock props={props} accentHex="#f2cf57" textOnAccent="dark" />
           </div>
 
-          <div className="bg-[#4a62a8] px-6 py-3 text-center text-xs font-medium text-white">
-            {props.footerNote || 'Thank you for doing business with us'}
+          {/* Pinned A4 Footer */}
+          <div className="mt-auto border-t border-neutral-200 bg-neutral-50/60">
+            <div className="grid gap-5 p-6 text-xs text-neutral-600 sm:grid-cols-3">
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-neutral-900">Payment Instructions</p>
+                <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
+              </div>
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-neutral-900">Terms &amp; Conditions</p>
+                <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-bold text-neutral-900">Authorized Signatory</p>
+                <p className="mt-4 font-semibold text-neutral-900">
+                  {biz?.authorized_signature_name || biz?.name}
+                </p>
+                {biz?.authorized_signature_title ? (
+                  <p className="text-[11px] text-neutral-500">{biz.authorized_signature_title}</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="bg-[#4a62a8] px-6 py-3 text-center text-xs font-medium text-white">
+              {props.footerNote || 'Thank you for doing business with us'}
+            </div>
           </div>
         </div>
       </div>
@@ -176,7 +184,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // =========================================================================
   if (style === 'charcoal_gold') {
     return (
-      <div className="print-container overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
+      <div className="print-container mx-auto flex min-h-[1123px] w-full max-w-[900px] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
         <div className="border-b-4 border-[#f5c518] bg-[#3d3d3d] px-6 py-7 text-white sm:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3.5">
@@ -200,7 +208,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
           </div>
         </div>
 
-        <div className="space-y-6 p-6 sm:p-8">
+        <div className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
           <div className="grid gap-6 border-b border-neutral-200 pb-5 sm:grid-cols-2">
             <div>
               <p className="text-xs font-semibold text-neutral-400">Invoice to</p>
@@ -255,25 +263,41 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 border-t border-neutral-200 pt-5 sm:grid-cols-2">
-            <div className="space-y-3 text-xs text-neutral-600">
-              {props.paymentInstructions ? (
+          <div className="grid gap-6 pt-2 sm:grid-cols-2">
+            <div className="text-xs text-neutral-600">
+              {props.notes ? (
                 <div>
-                  <p className="font-bold text-neutral-900">Payment Info:</p>
-                  <p className="mt-1 whitespace-pre-line">{props.paymentInstructions}</p>
-                </div>
-              ) : null}
-              {props.terms ? (
-                <div>
-                  <p className="font-bold text-neutral-900">Terms &amp; Conditions:</p>
-                  <p className="mt-1 whitespace-pre-line">{props.terms}</p>
+                  <p className="font-bold text-neutral-900">Note:</p>
+                  <p className="mt-1 whitespace-pre-line">{props.notes}</p>
                 </div>
               ) : null}
             </div>
             <TotalsBlock props={props} accentHex="#f5c518" textOnAccent="dark" />
           </div>
 
-          <FooterMeta biz={biz} footerNote={props.footerNote} />
+          {/* Pinned A4 Footer */}
+          <div className="mt-auto space-y-5 pt-6">
+            <div className="grid gap-5 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-neutral-900">Payment Info:</p>
+                <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
+              </div>
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-neutral-900">Terms &amp; Conditions:</p>
+                <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-bold text-neutral-900">Authorized Signatory</p>
+                <p className="mt-4 font-semibold text-neutral-900">
+                  {biz?.authorized_signature_name || biz?.name}
+                </p>
+                {biz?.authorized_signature_title ? (
+                  <p className="text-[11px] text-neutral-500">{biz.authorized_signature_title}</p>
+                ) : null}
+              </div>
+            </div>
+            <FooterMeta biz={biz} footerNote={props.footerNote} />
+          </div>
         </div>
       </div>
     );
@@ -284,10 +308,10 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // =========================================================================
   if (style === 'corporate_navy') {
     return (
-      <div className="print-container flex overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
+      <div className="print-container mx-auto flex min-h-[1123px] w-full max-w-[900px] overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
         <div className="w-3 shrink-0 bg-[#1c4168] sm:w-4" />
-        <div className="flex-1 space-y-6 p-6 sm:p-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-neutral-100 pb-5 sm:flex-row">
+        <div className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-5 sm:flex-row">
             <div className="flex items-start gap-3">
               <LogoImg />
               <div>
@@ -378,27 +402,35 @@ export function DocumentPreview(props: DocumentPreviewProps) {
               <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#1c4168]">
                 {formatMoney(finalBalance, props.currency)}
               </p>
+              {props.notes ? (
+                <p className="mt-3 border-t border-slate-200 pt-2.5 text-xs text-neutral-600 whitespace-pre-line">
+                  {props.notes}
+                </p>
+              ) : null}
             </div>
             <TotalsBlock props={props} accentHex="#2c6aa0" textOnAccent="light" />
           </div>
 
-          <div className="grid gap-4 border-t border-neutral-100 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
-            <div>
-              <p className="font-bold text-[#1c4168]">Payment Info:</p>
-              <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
-            </div>
-            <div>
-              <p className="font-bold text-[#1c4168]">Terms &amp; Conditions:</p>
-              <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
-            </div>
-            <div className="sm:text-right">
-              <p className="font-bold text-[#1c4168]">Authorized Signatory</p>
-              <p className="mt-4 font-semibold text-neutral-900">
-                {biz?.authorized_signature_name || biz?.name}
-              </p>
-              {biz?.authorized_signature_title ? (
-                <p className="text-[11px] text-neutral-500">{biz.authorized_signature_title}</p>
-              ) : null}
+          {/* Pinned A4 Footer */}
+          <div className="mt-auto pt-6">
+            <div className="grid gap-5 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-[#1c4168]">Payment Info:</p>
+                <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
+              </div>
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-[#1c4168]">Terms &amp; Conditions:</p>
+                <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-bold text-[#1c4168]">Authorized Signatory</p>
+                <p className="mt-4 font-semibold text-neutral-900">
+                  {biz?.authorized_signature_name || biz?.name}
+                </p>
+                {biz?.authorized_signature_title ? (
+                  <p className="text-[11px] text-neutral-500">{biz.authorized_signature_title}</p>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
@@ -411,7 +443,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // =========================================================================
   if (style === 'geometric_amber') {
     return (
-      <div className="print-container flex overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
+      <div className="print-container mx-auto flex min-h-[1123px] w-full max-w-[900px] overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm">
         {/* Geometric Pattern Left Border */}
         <div className="flex w-7 shrink-0 flex-col sm:w-10" aria-hidden="true">
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -428,7 +460,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
           ))}
         </div>
 
-        <div className="flex-1 space-y-6 p-6 sm:p-8">
+        <div className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <LogoImg />
@@ -496,25 +528,41 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 border-t border-neutral-200 pt-5 sm:grid-cols-2">
-            <div className="space-y-3 text-xs text-neutral-600">
-              {props.paymentInstructions ? (
+          <div className="grid gap-6 pt-2 sm:grid-cols-2">
+            <div className="text-xs text-neutral-600">
+              {props.notes ? (
                 <div>
-                  <p className="font-bold text-[#504a93]">Payment Method:</p>
-                  <p className="mt-1 whitespace-pre-line">{props.paymentInstructions}</p>
-                </div>
-              ) : null}
-              {props.terms ? (
-                <div>
-                  <p className="font-bold text-[#504a93]">Terms &amp; Conditions:</p>
-                  <p className="mt-1 whitespace-pre-line">{props.terms}</p>
+                  <p className="font-bold text-[#504a93]">Note:</p>
+                  <p className="mt-1 whitespace-pre-line">{props.notes}</p>
                 </div>
               ) : null}
             </div>
             <TotalsBlock props={props} accentHex="#504a93" textOnAccent="light" />
           </div>
 
-          <FooterMeta biz={biz} footerNote={props.footerNote} />
+          {/* Pinned A4 Footer */}
+          <div className="mt-auto space-y-5 pt-6">
+            <div className="grid gap-5 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-[#504a93]">Payment Method:</p>
+                <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
+              </div>
+              <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+                <p className="font-bold text-[#504a93]">Terms &amp; Conditions:</p>
+                <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-bold text-[#504a93]">Authorized Signatory</p>
+                <p className="mt-4 font-semibold text-neutral-900">
+                  {biz?.authorized_signature_name || biz?.name}
+                </p>
+                {biz?.authorized_signature_title ? (
+                  <p className="text-[11px] text-neutral-500">{biz.authorized_signature_title}</p>
+                ) : null}
+              </div>
+            </div>
+            <FooterMeta biz={biz} footerNote={props.footerNote} />
+          </div>
         </div>
       </div>
     );
@@ -524,7 +572,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // TEMPLATE 1 (DEFAULT): ROYAL VIOLET (Image 1) — Clean white + violet bars
   // =========================================================================
   return (
-    <div className="print-container overflow-hidden rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-sm sm:p-9">
+    <div className="print-container mx-auto flex min-h-[1123px] w-full max-w-[900px] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-sm sm:p-9">
       <div className="flex flex-col justify-between gap-6 border-b border-neutral-200 pb-6 sm:flex-row">
         <div className="space-y-2">
           <LogoImg />
@@ -616,19 +664,22 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         <TotalsBlock props={props} accentHex="#5b5096" textOnAccent="light" />
       </div>
 
-      <div className="mt-8 grid gap-4 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
-        <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
-          <p className="font-bold text-neutral-900">Questions?</p>
-          <p className="mt-1">Email: {biz?.email || '—'}</p>
-          <p>Call: {biz?.phone || '—'}</p>
-        </div>
-        <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
-          <p className="font-bold text-neutral-900">Payment Info :</p>
-          <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
-        </div>
-        <div>
-          <p className="font-bold text-neutral-900">Terms &amp; Conditions:</p>
-          <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+      {/* Pinned A4 Footer */}
+      <div className="mt-auto pt-8">
+        <div className="grid gap-5 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
+          <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+            <p className="font-bold text-neutral-900">Questions?</p>
+            <p className="mt-1">Email: {biz?.email || '—'}</p>
+            <p>Call: {biz?.phone || '—'}</p>
+          </div>
+          <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
+            <p className="font-bold text-neutral-900">Payment Info :</p>
+            <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
+          </div>
+          <div>
+            <p className="font-bold text-neutral-900">Terms &amp; Conditions:</p>
+            <p className="mt-1 whitespace-pre-line">{props.terms || '—'}</p>
+          </div>
         </div>
       </div>
     </div>

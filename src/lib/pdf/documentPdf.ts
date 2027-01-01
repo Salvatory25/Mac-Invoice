@@ -38,6 +38,18 @@ export async function exportElementToPdf(
     )
   );
 
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 14;
+  const usableWidth = pageWidth - margin * 2;
+  const usableHeight = pageHeight - margin * 2;
+
+  const captureWidth = 900;
+  // Match exact A4 usable aspect ratio so a 1-page invoice fills the full A4 sheet
+  // and pins its footer cleanly to the bottom without spilling onto a blank 2nd page.
+  const exactA4MinHeight = Math.floor((captureWidth * usableHeight) / usableWidth) - 2;
+
   const captureId = `pdf-capture-${Date.now()}`;
   element.setAttribute('data-pdf-capture', captureId);
 
@@ -55,11 +67,20 @@ export async function exportElementToPdf(
           `[data-pdf-capture="${captureId}"]`
         ) as HTMLElement | null;
         if (target) {
-          target.style.width = '960px';
-          target.style.minWidth = '960px';
-          target.style.maxWidth = '960px';
+          target.style.width = `${captureWidth}px`;
+          target.style.minWidth = `${captureWidth}px`;
+          target.style.maxWidth = `${captureWidth}px`;
+          target.style.minHeight = `${exactA4MinHeight}px`;
           target.style.boxSizing = 'border-box';
           target.style.margin = '0';
+          target.style.borderRadius = '0';
+          target.style.boxShadow = 'none';
+          const sheet = target.querySelector<HTMLElement>('.print-container');
+          if (sheet) {
+            sheet.style.minHeight = `${exactA4MinHeight}px`;
+            sheet.style.borderRadius = '0';
+            sheet.style.boxShadow = 'none';
+          }
           target.querySelectorAll<HTMLElement>('.overflow-x-auto').forEach((el) => {
             el.style.overflow = 'visible';
           });
@@ -71,24 +92,19 @@ export async function exportElementToPdf(
   }
 
   const imgData = canvas.toDataURL('image/png', 1.0);
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const margin = 18;
-  const usableWidth = pageWidth - margin * 2;
   const imgHeight = (canvas.height * usableWidth) / canvas.width;
 
   let heightLeft = imgHeight;
   let position = margin;
 
   pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight, undefined, 'FAST');
-  heightLeft -= pageHeight - margin * 2;
+  heightLeft -= usableHeight;
 
-  while (heightLeft > 4) {
+  while (heightLeft > 8) {
     position = heightLeft - imgHeight + margin;
     pdf.addPage();
     pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight, undefined, 'FAST');
-    heightLeft -= pageHeight - margin * 2;
+    heightLeft -= usableHeight;
   }
 
   pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
