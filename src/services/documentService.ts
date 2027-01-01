@@ -440,7 +440,7 @@ export async function listProformas(businessId: string): Promise<ProformaInvoice
 }
 
 export async function createProforma(
-  input: Omit<SaveInvoiceInput, 'due_date' | 'template_style'> & { valid_until?: string },
+  input: Omit<SaveInvoiceInput, 'due_date'> & { valid_until?: string },
   userId: string
 ): Promise<ProformaInvoice> {
   const { data: proformaNumber, error: numErr } = await supabase.rpc('generate_next_document_number', {
@@ -468,6 +468,7 @@ export async function createProforma(
       notes: input.notes || null,
       terms: input.terms || null,
       payment_instructions: input.payment_instructions || null,
+      template_style: input.template_style,
       customer_snapshot: buildCustomerSnapshot(input.customer),
       business_snapshot: buildBusinessSnapshot(input.business, input.settings),
       created_by: userId,

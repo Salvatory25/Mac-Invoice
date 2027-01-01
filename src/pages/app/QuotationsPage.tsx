@@ -14,6 +14,9 @@ import { downloadQuotationPdf } from '@/lib/pdf/documentPdf';
 import { calculateDocumentTotals, formatMoney, SUPPORTED_CURRENCIES } from '@/lib/money';
 import { addDaysISO, formatDate, todayISO } from '@/lib/utils';
 import { LineItemsEditor, type EditableLineItem } from '@/components/documents/LineItemsEditor';
+import { TemplateAndLogoPicker } from '@/components/documents/TemplateAndLogoPicker';
+import { normalizeTemplateStyle } from '@/lib/templates';
+import type { TemplateStyle } from '@/types/database';
 import { PageHeader, EmptyState, LoadingSpinner } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -36,6 +39,9 @@ export function QuotationsPage() {
   const [currency, setCurrency] = useState(activeBusiness?.default_currency ?? 'TZS');
   const [notes, setNotes] = useState('');
   const [terms, setTerms] = useState(businessSettings?.default_terms_and_conditions ?? '');
+  const [templateStyle, setTemplateStyle] = useState<TemplateStyle>(() =>
+    normalizeTemplateStyle(businessSettings?.default_template_style)
+  );
   const [items, setItems] = useState<EditableLineItem[]>([
     {
       product_id: null,
@@ -83,7 +89,7 @@ export function QuotationsPage() {
           discount_value: 0,
           notes,
           terms,
-          template_style: businessSettings?.default_template_style ?? 'classic_navy',
+          template_style: templateStyle,
           issueImmediately: true,
           items,
         },
@@ -285,6 +291,8 @@ export function QuotationsPage() {
               options={Object.values(SUPPORTED_CURRENCIES).map((c) => ({ value: c.code, label: c.code }))}
             />
           </div>
+
+          <TemplateAndLogoPicker value={templateStyle} onChange={setTemplateStyle} />
 
           <LineItemsEditor
             items={items}

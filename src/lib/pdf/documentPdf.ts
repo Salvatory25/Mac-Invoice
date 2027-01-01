@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatMoney } from '@/lib/money';
 import { formatDate, getPaymentMethodLabel } from '@/lib/utils';
+import { normalizeTemplateStyle } from '@/lib/templates';
 import type {
   CreditNote,
   DeliveryNote,
@@ -13,13 +14,58 @@ import type {
   TemplateStyle,
 } from '@/types/database';
 
-function hexToRgb(hex: string | undefined): [number, number, number] {
-  const clean = (hex || '#0b1d3a').replace('#', '');
-  if (clean.length !== 6) return [11, 29, 58];
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return [isNaN(r) ? 11 : r, isNaN(g) ? 29 : g, isNaN(b) ? 58 : b];
+type Rgb = [number, number, number];
+
+const TEMPLATE_PALETTES: Record<string, { primary: Rgb; accent: Rgb; headerBg: Rgb; headerText: Rgb }> = {
+  royal_violet: {
+    primary: [91, 80, 150],
+    accent: [91, 80, 150],
+    headerBg: [255, 255, 255],
+    headerText: [91, 80, 150],
+  },
+  charcoal_gold: {
+    primary: [61, 61, 61],
+    accent: [245, 197, 24],
+    headerBg: [61, 61, 61],
+    headerText: [255, 255, 255],
+  },
+  corporate_navy: {
+    primary: [28, 65, 104],
+    accent: [44, 106, 160],
+    headerBg: [255, 255, 255],
+    headerText: [28, 65, 104],
+  },
+  geometric_amber: {
+    primary: [80, 74, 147],
+    accent: [245, 184, 46],
+    headerBg: [255, 255, 255],
+    headerText: [80, 74, 147],
+  },
+  cobalt_yellow: {
+    primary: [74, 98, 168],
+    accent: [242, 207, 87],
+    headerBg: [74, 98, 168],
+    headerText: [255, 255, 255],
+  },
+};
+
+async function loadImageAsDataUrl(url?: string | null): Promise<{ dataUrl: string; format: 'PNG' | 'JPEG' } | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const format: 'PNG' | 'JPEG' = blob.type.includes('png') ? 'PNG' : 'JPEG';
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    return { dataUrl, format };
+  } catch {
+    return null;
+  }
 }
 
 interface GenericDocPdfInput {
@@ -41,6 +87,7 @@ interface GenericDocPdfInput {
     country?: string | null;
     tin_number?: string | null;
     vrn_number?: string | null;
+    logo_url?: string | null;
     brand_primary_color?: string;
     authorized_signature_name?: string | null;
     authorized_signature_title?: string | null;
@@ -70,38 +117,81 @@ interface GenericDocPdfInput {
   filename: string;
 }
 
-export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
+export async function generateBusinessDocumentPdf(input: GenericDocPdfInput): Promise<void> {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 42;
-  const primaryRgb = hexToRgb(input.business?.brand_primary_color);
-  const style = input.templateStyle ?? 'classic_navy';
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const style = normalizeTemplateStyle(input.templateStyle);
+  const palette = TEMPLATE_PALETTES[style] ?? TEMPLATE_PALETTES.royal_violet;
 
-  // Header styling by template
-  if (style === 'classic_navy') {
-    doc.setFillColor(...primaryRgb);
+  const leftMargin = style === 'geometric_amber' ? 54 : style === 'corporate_navy' ? 48 : 42;
+  const rightMargin = 42;
+
+  const logoImg = await loadImageAsDataUrl(input.business?.logo_url);
+
+  // Decorative template frames & headers
+  if (style === 'charcoal_gold') {
+    doc.setFillColor(...palette.headerBg);
     doc.rect(0, 0, pageWidth, 108, 'F');
-    doc.setTextColor(255, 255, 255);
-  } else if (style === 'executive_slate') {
-    doc.setFillColor(241, 245, 249);
-    doc.rect(0, 0, pageWidth, 108, 'F');
-    doc.setFillColor(...primaryRgb);
-    doc.rect(0, 0, pageWidth, 8, 'F');
-    doc.setTextColor(15, 23, 42);
-  } else {
-    doc.setDrawColor(...primaryRgb);
-    doc.setLineWidth(2);
-    doc.line(margin, 98, pageWidth - margin, 98);
-    doc.setTextColor(15, 23, 42);
+    doc.setFillColor(...palette.accent);
+    doc.rect(0, 108, pageWidth, 5, 'F');
+  } else if (style === 'cobalt_yellow') {
+    doc.setFillColor(...palette.primary);
+    doc.rect(0, 0, pageWidth, 128, 'F');
+    doc.setFillColor(...palette.primary);
+    doc.rect(0, pageHeight - 36, pageWidth, 36, 'F');
+  } else if (style === 'corporate_navy') {
+    doc.setFillColor(...palette.primary);
+    doc.rect(0, 0, 16, pageHeight, 'F');
+  } else if (style === 'geometric_amber') {
+    for (let i = 0; i < 12; i++) {
+      const stripY = i * (pageHeight / 12);
+      doc.setFillColor(...(i % 2 === 0 ? palette.accent : palette.primary));
+      doc.rect(0, stripY, 26, pageHeight / 12, 'F');
+    }
+    doc.setFillColor(...palette.accent);
+    doc.rect(leftMargin, 96, (pageWidth - leftMargin - rightMargin) * 0.65, 3, 'F');
+    doc.setFillColor(...palette.primary);
+    doc.rect(
+      leftMargin + (pageWidth - leftMargin - rightMargin) * 0.65,
+      96,
+      (pageWidth - leftMargin - rightMargin) * 0.35,
+      3,
+      'F'
+    );
   }
 
-  // Business Name & Metadata (Left)
+  const isDarkHeader = style === 'charcoal_gold' || style === 'cobalt_yellow';
+
+  // Render Business Logo if uploaded
+  let textStartX = leftMargin;
+  if (logoImg) {
+    try {
+      if (isDarkHeader) {
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(leftMargin, 24, 52, 52, 4, 4, 'F');
+        doc.addImage(logoImg.dataUrl, logoImg.format, leftMargin + 4, 28, 44, 44);
+      } else {
+        doc.addImage(logoImg.dataUrl, logoImg.format, leftMargin, 24, 48, 48);
+      }
+      textStartX = leftMargin + 60;
+    } catch {
+      textStartX = leftMargin;
+    }
+  }
+
+  // Business Name & Metadata
+  doc.setTextColor(...(isDarkHeader ? ([255, 255, 255] as Rgb) : ([15, 23, 42] as Rgb)));
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.text(input.business?.name || 'Mac-Invoice Business', margin, 40);
+  doc.setFontSize(16);
+  if (style === 'charcoal_gold') {
+    doc.setTextColor(...palette.accent);
+  }
+  doc.text(input.business?.name || 'Mac-Invoice Business', textStartX, 42);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
+  doc.setTextColor(...(isDarkHeader ? ([226, 232, 240] as Rgb) : ([71, 85, 105] as Rgb)));
   const bizLines = [
     [input.business?.address_line1, input.business?.city, input.business?.country].filter(Boolean).join(', '),
     [input.business?.email, input.business?.phone].filter(Boolean).join('  |  '),
@@ -113,42 +203,53 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
       .join('  |  '),
   ].filter(Boolean);
   bizLines.forEach((line, idx) => {
-    doc.text(line, margin, 56 + idx * 12);
+    doc.text(line, textStartX, 56 + idx * 12);
   });
 
   // Document Title & Number (Right)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.text(input.title.toUpperCase(), pageWidth - margin, 42, { align: 'right' });
+  if (style === 'cobalt_yellow') {
+    doc.setFillColor(...palette.accent);
+    doc.rect(pageWidth - rightMargin - 130, 26, 130, 24, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text(input.title.toUpperCase(), pageWidth - rightMargin - 65, 42, { align: 'center' });
+    doc.setTextColor(255, 255, 255);
+  } else {
+    doc.setTextColor(...palette.headerText);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text(input.title.toUpperCase(), pageWidth - rightMargin, 44, { align: 'right' });
+  }
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.text(`# ${input.docNumber}`, pageWidth - margin, 58, { align: 'right' });
+  doc.setTextColor(...(isDarkHeader ? ([241, 245, 249] as Rgb) : ([51, 65, 85] as Rgb)));
+  doc.text(`# ${input.docNumber}`, pageWidth - rightMargin, 62, { align: 'right' });
   if (input.subtitle) {
     doc.setFontSize(8);
-    doc.text(input.subtitle, pageWidth - margin, 72, { align: 'right' });
+    doc.text(input.subtitle, pageWidth - rightMargin, 75, { align: 'right' });
   }
   doc.setFontSize(8.5);
-  doc.text(`Status: ${input.status.replace(/_/g, ' ').toUpperCase()}`, pageWidth - margin, 86, {
+  doc.text(`Status: ${input.status.replace(/_/g, ' ').toUpperCase()}`, pageWidth - rightMargin, 88, {
     align: 'right',
   });
 
-  // Reset to dark text
-  doc.setTextColor(15, 23, 42);
-  let y = 132;
-
   // Bill To + Dates
+  doc.setTextColor(15, 23, 42);
+  let y = isDarkHeader ? 148 : 124;
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('BILL TO', margin, y);
+  doc.text('BILL TO', leftMargin, y);
   doc.text('DOCUMENT DETAILS', pageWidth - 210, y);
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
   const custTitle = input.customer?.company_name || input.customer?.name || 'Customer';
-  doc.text(custTitle, margin, y + 16);
+  doc.text(custTitle, leftMargin, y + 16);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -159,7 +260,7 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
     input.customer?.tax_id ? `Tax ID / TIN: ${input.customer.tax_id}` : '',
   ].filter(Boolean);
   custLines.forEach((line, idx) => {
-    doc.text(line, margin, y + 30 + idx * 12);
+    doc.text(line, leftMargin, y + 30 + idx * 12);
   });
 
   const metaRows: Array<[string, string]> = [
@@ -173,15 +274,19 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
     doc.setFont('helvetica', 'bold');
     doc.text(label, pageWidth - 210, y + 16 + idx * 14);
     doc.setFont('helvetica', 'normal');
-    doc.text(val, pageWidth - margin, y + 16 + idx * 14, { align: 'right' });
+    doc.text(val, pageWidth - rightMargin, y + 16 + idx * 14, { align: 'right' });
   });
 
   y = y + Math.max(custLines.length * 12 + 38, metaRows.length * 14 + 34);
 
-  // Line Items Table
+  const tableHeadFill: Rgb =
+    style === 'charcoal_gold' || style === 'cobalt_yellow' ? palette.accent : palette.primary;
+  const tableHeadText: Rgb =
+    style === 'charcoal_gold' || style === 'cobalt_yellow' ? [15, 23, 42] : [255, 255, 255];
+
   autoTable(doc, {
     startY: y,
-    margin: { left: margin, right: margin },
+    margin: { left: leftMargin, right: rightMargin },
     head: [['Description', 'Qty', 'Unit Price', 'Discount', 'Tax %', 'Line Total']],
     body: input.items.map((item) => [
       item.description,
@@ -192,8 +297,8 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
       formatMoney(item.line_total, input.currency),
     ]),
     headStyles: {
-      fillColor: primaryRgb,
-      textColor: [255, 255, 255],
+      fillColor: tableHeadFill,
+      textColor: tableHeadText,
       fontStyle: 'bold',
       fontSize: 8.5,
     },
@@ -203,7 +308,10 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
       2: { halign: 'right' },
       3: { halign: 'right' },
       4: { halign: 'right' },
-      5: { halign: 'right', fontStyle: 'bold' },
+      5:
+        style === 'corporate_navy'
+          ? { halign: 'right', fontStyle: 'bold', fillColor: palette.accent, textColor: [255, 255, 255] }
+          : { halign: 'right', fontStyle: 'bold' },
     },
     alternateRowStyles: { fillColor: [248, 250, 252] },
   });
@@ -211,11 +319,11 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
   const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 80;
   let totalsY = finalY + 20;
 
-  // Totals block (right aligned)
   const labelX = pageWidth - 230;
-  const valX = pageWidth - margin;
+  const valX = pageWidth - rightMargin;
 
   const drawTotalRow = (label: string, value: string, bold = false) => {
+    doc.setTextColor(30, 41, 59);
     doc.setFont('helvetica', bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 10 : 9);
     doc.text(label, labelX, totalsY);
@@ -228,21 +336,26 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
     drawTotalRow('Total Discount:', `-${formatMoney(input.discountTotal, input.currency)}`);
   }
   drawTotalRow('Tax:', formatMoney(input.taxTotal, input.currency));
-
-  doc.setDrawColor(203, 213, 225);
-  doc.line(labelX, totalsY - 8, valX, totalsY - 8);
-  totalsY += 4;
-  drawTotalRow('Grand Total:', formatMoney(input.totalAmount, input.currency), true);
-
   if (typeof input.amountPaid === 'number' && input.amountPaid > 0) {
-    drawTotalRow('Amount Paid:', formatMoney(input.amountPaid, input.currency));
+    drawTotalRow('Amount Paid:', `-${formatMoney(input.amountPaid, input.currency)}`);
   }
   if (typeof input.amountCredited === 'number' && input.amountCredited > 0) {
-    drawTotalRow('Credit Applied:', formatMoney(input.amountCredited, input.currency));
+    drawTotalRow('Credit Applied:', `-${formatMoney(input.amountCredited, input.currency)}`);
   }
-  if (typeof input.balanceDue === 'number') {
-    drawTotalRow('Balance Due:', formatMoney(input.balanceDue, input.currency), true);
-  }
+
+  // Highlighted Grand Total / Balance Due Box
+  const grandBalance = input.balanceDue ?? input.totalAmount;
+  const boxFill = style === 'charcoal_gold' || style === 'cobalt_yellow' ? palette.accent : palette.primary;
+  const boxText: Rgb =
+    style === 'charcoal_gold' || style === 'cobalt_yellow' ? [15, 23, 42] : [255, 255, 255];
+  doc.setFillColor(...boxFill);
+  doc.roundedRect(labelX - 8, totalsY - 11, valX - labelX + 12, 24, 3, 3, 'F');
+  doc.setTextColor(...boxText);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text(typeof input.balanceDue === 'number' ? 'TOTAL DUE:' : 'GRAND TOTAL:', labelX, totalsY + 4);
+  doc.text(formatMoney(grandBalance, input.currency), valX - 4, totalsY + 4, { align: 'right' });
+  totalsY += 28;
 
   // Notes, Payment Instructions & Terms
   let infoY = Math.max(finalY + 20, totalsY + 10);
@@ -254,12 +367,12 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
     }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text(heading.toUpperCase(), margin, infoY);
+    doc.setTextColor(...palette.primary);
+    doc.text(heading.toUpperCase(), leftMargin, infoY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(30, 41, 59);
-    const wrapped = doc.splitTextToSize(body, pageWidth - margin * 2);
-    doc.text(wrapped, margin, infoY + 12);
+    const wrapped = doc.splitTextToSize(body, pageWidth - leftMargin - rightMargin);
+    doc.text(wrapped, leftMargin, infoY + 12);
     infoY += 16 + wrapped.length * 11;
   };
 
@@ -274,14 +387,15 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
     }
     infoY += 14;
     doc.setDrawColor(148, 163, 184);
-    doc.line(margin, infoY, margin + 160, infoY);
+    doc.line(leftMargin, infoY, leftMargin + 160, infoY);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
-    doc.text(input.business.authorized_signature_name, margin, infoY + 13);
+    doc.setTextColor(15, 23, 42);
+    doc.text(input.business.authorized_signature_name, leftMargin, infoY + 13);
     if (input.business.authorized_signature_title) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
-      doc.text(input.business.authorized_signature_title, margin, infoY + 24);
+      doc.text(input.business.authorized_signature_title, leftMargin, infoY + 24);
     }
   }
 
@@ -290,25 +404,20 @@ export function generateBusinessDocumentPdf(input: GenericDocPdfInput): void {
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(...(style === 'cobalt_yellow' ? ([255, 255, 255] as Rgb) : ([148, 163, 184] as Rgb)));
     doc.text(
-      input.footerNote || 'Generated by Mac-Invoice — MacTech Digital',
-      margin,
-      doc.internal.pageSize.getHeight() - 22
+      input.footerNote || 'Thank you for your business — Generated by Mac-Invoice (MacTech Digital)',
+      leftMargin,
+      pageHeight - 16
     );
-    doc.text(
-      `Page ${i} of ${pageCount}`,
-      pageWidth - margin,
-      doc.internal.pageSize.getHeight() - 22,
-      { align: 'right' }
-    );
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth - rightMargin, pageHeight - 16, { align: 'right' });
   }
 
   doc.save(input.filename.endsWith('.pdf') ? input.filename : `${input.filename}.pdf`);
 }
 
 export function downloadInvoicePdf(invoice: Invoice, footerNote?: string | null) {
-  generateBusinessDocumentPdf({
+  return generateBusinessDocumentPdf({
     title: 'Invoice',
     docNumber: invoice.invoice_number,
     status: invoice.status,
@@ -336,7 +445,7 @@ export function downloadInvoicePdf(invoice: Invoice, footerNote?: string | null)
 }
 
 export function downloadQuotationPdf(quotation: Quotation, footerNote?: string | null) {
-  generateBusinessDocumentPdf({
+  return generateBusinessDocumentPdf({
     title: 'Quotation',
     docNumber: quotation.quotation_number,
     status: quotation.status,
@@ -360,7 +469,7 @@ export function downloadQuotationPdf(quotation: Quotation, footerNote?: string |
 }
 
 export function downloadProformaPdf(proforma: ProformaInvoice, footerNote?: string | null) {
-  generateBusinessDocumentPdf({
+  return generateBusinessDocumentPdf({
     title: 'Proforma Invoice',
     subtitle: 'PROFORMA DOCUMENT — NOT A TAX INVOICE',
     docNumber: proforma.proforma_number,
@@ -369,6 +478,7 @@ export function downloadProformaPdf(proforma: ProformaInvoice, footerNote?: stri
     secondaryDateLabel: 'Valid Until',
     secondaryDate: proforma.valid_until,
     currency: proforma.currency,
+    templateStyle: proforma.template_style,
     business: proforma.business_snapshot,
     customer: proforma.customer_snapshot ?? proforma.customer ?? null,
     items: proforma.items ?? [],
@@ -384,18 +494,32 @@ export function downloadProformaPdf(proforma: ProformaInvoice, footerNote?: stri
   });
 }
 
-export function downloadReceiptPdf(receipt: Receipt) {
+export async function downloadReceiptPdf(receipt: Receipt) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 42;
-  const primaryRgb = hexToRgb(receipt.business_snapshot?.brand_primary_color);
+  const primaryRgb: Rgb = [91, 80, 150];
+  const logoImg = await loadImageAsDataUrl(receipt.business_snapshot?.logo_url);
 
   doc.setFillColor(...primaryRgb);
   doc.rect(0, 0, pageWidth, 96, 'F');
+
+  let textX = margin;
+  if (logoImg) {
+    try {
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(margin, 22, 50, 50, 4, 4, 'F');
+      doc.addImage(logoImg.dataUrl, logoImg.format, margin + 4, 26, 42, 42);
+      textX = margin + 62;
+    } catch {
+      textX = margin;
+    }
+  }
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.text(receipt.business_snapshot?.name || 'Mac-Invoice', margin, 42);
+  doc.setFontSize(17);
+  doc.text(receipt.business_snapshot?.name || 'Mac-Invoice', textX, 46);
   doc.text('OFFICIAL PAYMENT RECEIPT', pageWidth - margin, 42, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -423,13 +547,14 @@ export function downloadReceiptPdf(receipt: Receipt) {
 }
 
 export function downloadCreditNotePdf(cn: CreditNote) {
-  generateBusinessDocumentPdf({
+  return generateBusinessDocumentPdf({
     title: 'Credit Note',
     subtitle: `Applied against Invoice ${cn.invoice?.invoice_number || ''}`,
     docNumber: cn.credit_note_number,
     status: cn.status,
     issueDate: cn.issue_date,
     currency: cn.currency,
+    templateStyle: 'royal_violet',
     business: cn.business_snapshot,
     customer: cn.customer_snapshot ?? cn.customer ?? null,
     items: (cn.items ?? []).map((it) => ({
@@ -448,18 +573,32 @@ export function downloadCreditNotePdf(cn: CreditNote) {
   });
 }
 
-export function downloadDeliveryNotePdf(dn: DeliveryNote) {
+export async function downloadDeliveryNotePdf(dn: DeliveryNote) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 42;
-  const primaryRgb = hexToRgb(dn.business_snapshot?.brand_primary_color);
+  const primaryRgb: Rgb = [28, 65, 104];
+  const logoImg = await loadImageAsDataUrl(dn.business_snapshot?.logo_url);
 
   doc.setFillColor(...primaryRgb);
   doc.rect(0, 0, pageWidth, 92, 'F');
+
+  let textX = margin;
+  if (logoImg) {
+    try {
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(margin, 20, 48, 48, 4, 4, 'F');
+      doc.addImage(logoImg.dataUrl, logoImg.format, margin + 4, 24, 40, 40);
+      textX = margin + 58;
+    } catch {
+      textX = margin;
+    }
+  }
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(17);
-  doc.text(dn.business_snapshot?.name || 'Mac-Invoice', margin, 42);
+  doc.text(dn.business_snapshot?.name || 'Mac-Invoice', textX, 46);
   doc.text('DELIVERY NOTE', pageWidth - margin, 42, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);

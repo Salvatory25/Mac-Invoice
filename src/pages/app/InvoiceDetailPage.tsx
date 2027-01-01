@@ -26,9 +26,9 @@ import { sendDocumentEmail } from '@/services/platformService';
 import { downloadInvoicePdf } from '@/lib/pdf/documentPdf';
 import { formatMoney } from '@/lib/money';
 import { formatDate, todayISO } from '@/lib/utils';
-import type { PaymentMethod } from '@/types/database';
-import { Card, CardBody } from '@/components/ui/Card';
-import { Badge, formatStatusLabel, statusBadgeVariant } from '@/components/ui/Badge';
+import type { PaymentMethod, TemplateStyle } from '@/types/database';
+import { DocumentPreview } from '@/components/documents/DocumentPreview';
+import { DOCUMENT_TEMPLATES, normalizeTemplateStyle } from '@/lib/templates';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
@@ -57,6 +57,7 @@ export function InvoiceDetailPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [cnReason, setCnReason] = useState('');
   const [cnAmount, setCnAmount] = useState('');
+  const [previewTemplate, setPreviewTemplate] = useState<TemplateStyle | null>(null);
 
   const { data: invoice, isLoading } = useQuery({
     queryKey: ['invoice', businessId, id],
@@ -181,6 +182,12 @@ export function InvoiceDetailPage() {
   if (isLoading) return <LoadingSpinner />;
   if (!invoice) return <Alert variant="error">Invoice not found.</Alert>;
 
+  const activeTemplate = normalizeTemplateStyle(previewTemplate ?? invoice.template_style);
+  const mergedBusinessSnapshot = {
+    ...(invoice.business_snapshot ?? { name: activeBusiness?.name ?? 'Business' }),
+    logo_url: invoice.business_snapshot?.logo_url ?? activeBusiness?.logo_url ?? null,
+  };
+
   const canPay =
     can('payments.record') &&
     ['sent', 'partially_paid', 'overdue'].includes(invoice.status) &&
@@ -224,7 +231,16 @@ export function InvoiceDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => downloadInvoicePdf(invoice, businessSettings?.default_footer_note)}
+            onClick={() =>
+              downloadInvoicePdf(
+                {
+                  ...invoice,
+                  template_style: activeTemplate,
+                  business_snapshot: mergedBusinessSnapshot,
+                },
+                businessSettings?.default_footer_note
+              )
+            }
           >
             <Download className="h-3.5 w-3.5" /> Download PDF
           </Button>
@@ -259,192 +275,52 @@ export function InvoiceDetailPage() {
         </div>
       </div>
 
-      {/* Printable Invoice Preview (mirrors PDF output) */}
-      <Card className="print-container overflow-hidden">
-        <div
-          className="px-6 py-6 text-white sm:px-8"
-          style={{ backgroundColor: invoice.business_snapshot?.brand_primary_color || '#0b1d3a' }}
-        >
-          <div className="flex flex-col justify-between gap-4 sm:flex-row">
-            <div>
-              <h2 className="text-xl font-bold">{invoice.business_snapshot?.name || activeBusiness?.name}</h2>
-              <p className="mt-1 text-xs opacity-85">
-                {[
-                  invoice.business_snapshot?.address_line1,
-                  invoice.business_snapshot?.city,
-                  invoice.business_snapshot?.country,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-              <p className="text-xs opacity-85">
-                {[invoice.business_snapshot?.email, invoice.business_snapshot?.phone]
-                  .filter(Boolean)
-                  .join(' • ')}
-              </p>
-              {invoice.business_snapshot?.tin_number ? (
-                <p className="mt-1 text-xs opacity-85">
-                  TIN: {invoice.business_snapshot.tin_number}
-                  {invoice.business_snapshot.vrn_number
-                    ? ` • VRN: ${invoice.business_snapshot.vrn_number}`
-                    : ''}
-                </p>
-              ) : null}
-            </div>
-            <div className="sm:text-right">
-              <p className="text-2xl font-bold tracking-tight">INVOICE</p>
-              <p className="mt-1 font-mono text-sm">{invoice.invoice_number}</p>
-              <div className="mt-2">
-                <Badge variant={statusBadgeVariant(invoice.status)}>
-                  {formatStatusLabel(invoice.status)}
-                </Badge>
-              </div>
-            </div>
-          </div>
+      {/* Live Template Switcher */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
+        <span className="text-xs font-semibold text-slate-600">Preview &amp; PDF Template:</span>
+        <div className="flex flex-wrap gap-1.5">
+          {DOCUMENT_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => setPreviewTemplate(tpl.id)}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                activeTemplate === tpl.id
+                  ? 'bg-navy-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {tpl.name}
+            </button>
+          ))}
         </div>
+      </div>
 
-        <CardBody className="space-y-6 p-6 sm:p-8">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Bill To</p>
-              <p className="mt-1 font-semibold text-slate-900">
-                {invoice.customer_snapshot?.company_name || invoice.customer_snapshot?.name}
-              </p>
-              {invoice.customer_snapshot?.company_name ? (
-                <p className="text-xs text-slate-600">Attn: {invoice.customer_snapshot.name}</p>
-              ) : null}
-              <p className="text-xs text-slate-500">
-                {[
-                  invoice.customer_snapshot?.address,
-                  invoice.customer_snapshot?.city,
-                  invoice.customer_snapshot?.country,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-              <p className="text-xs text-slate-500">
-                {[invoice.customer_snapshot?.email, invoice.customer_snapshot?.phone]
-                  .filter(Boolean)
-                  .join(' • ')}
-              </p>
-            </div>
-
-            <div className="space-y-1.5 text-sm sm:text-right">
-              <p>
-                <span className="text-slate-500">Issue Date:</span>{' '}
-                <span className="font-medium text-slate-900">{formatDate(invoice.issue_date)}</span>
-              </p>
-              <p>
-                <span className="text-slate-500">Due Date:</span>{' '}
-                <span className="font-medium text-slate-900">{formatDate(invoice.due_date)}</span>
-              </p>
-              <p>
-                <span className="text-slate-500">Currency:</span>{' '}
-                <span className="font-medium text-slate-900">{invoice.currency}</span>
-              </p>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5">Description</th>
-                  <th className="px-4 py-2.5 text-right">Qty</th>
-                  <th className="px-4 py-2.5 text-right">Unit Price</th>
-                  <th className="px-4 py-2.5 text-right">Discount</th>
-                  <th className="px-4 py-2.5 text-right">Tax</th>
-                  <th className="px-4 py-2.5 text-right">Line Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(invoice.items ?? []).map((item, idx) => (
-                  <tr key={item.id ?? idx}>
-                    <td className="px-4 py-2.5 text-slate-800">{item.description}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
-                      {item.quantity} {item.unit}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
-                      {formatMoney(item.unit_price, invoice.currency)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
-                      {item.line_discount > 0 ? formatMoney(item.line_discount, invoice.currency) : '—'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{item.tax_rate}%</td>
-                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
-                      {formatMoney(item.line_total, invoice.currency)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex justify-end">
-            <div className="w-full max-w-xs space-y-2 text-sm">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal</span>
-                <span className="tabular-nums">{formatMoney(invoice.subtotal, invoice.currency)}</span>
-              </div>
-              {invoice.discount_total > 0 ? (
-                <div className="flex justify-between text-slate-600">
-                  <span>Discount</span>
-                  <span className="tabular-nums text-red-600">
-                    -{formatMoney(invoice.discount_total, invoice.currency)}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex justify-between text-slate-600">
-                <span>Tax</span>
-                <span className="tabular-nums">{formatMoney(invoice.tax_total, invoice.currency)}</span>
-              </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900">
-                <span>Grand Total</span>
-                <span className="tabular-nums">{formatMoney(invoice.total_amount, invoice.currency)}</span>
-              </div>
-              {invoice.amount_paid > 0 ? (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Amount Paid</span>
-                  <span className="tabular-nums">-{formatMoney(invoice.amount_paid, invoice.currency)}</span>
-                </div>
-              ) : null}
-              {invoice.amount_credited > 0 ? (
-                <div className="flex justify-between text-blue-700">
-                  <span>Credit Notes Applied</span>
-                  <span className="tabular-nums">-{formatMoney(invoice.amount_credited, invoice.currency)}</span>
-                </div>
-              ) : null}
-              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-navy-900">
-                <span>Balance Due</span>
-                <span className="tabular-nums">{formatMoney(invoice.balance_due, invoice.currency)}</span>
-              </div>
-            </div>
-          </div>
-
-          {invoice.payment_instructions || invoice.notes || invoice.terms ? (
-            <div className="grid gap-4 border-t border-slate-100 pt-5 text-xs text-slate-600 sm:grid-cols-3">
-              {invoice.payment_instructions ? (
-                <div>
-                  <p className="font-semibold text-slate-900">Payment Instructions</p>
-                  <p className="mt-1 whitespace-pre-line">{invoice.payment_instructions}</p>
-                </div>
-              ) : null}
-              {invoice.notes ? (
-                <div>
-                  <p className="font-semibold text-slate-900">Notes</p>
-                  <p className="mt-1 whitespace-pre-line">{invoice.notes}</p>
-                </div>
-              ) : null}
-              {invoice.terms ? (
-                <div>
-                  <p className="font-semibold text-slate-900">Terms &amp; Conditions</p>
-                  <p className="mt-1 whitespace-pre-line">{invoice.terms}</p>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </CardBody>
-      </Card>
+      {/* Printable Invoice Preview (mirrors all 5 PDF templates + logo) */}
+      <DocumentPreview
+        title="Invoice"
+        docNumber={invoice.invoice_number}
+        status={invoice.status}
+        issueDate={invoice.issue_date}
+        secondaryDateLabel="Due Date"
+        secondaryDate={invoice.due_date}
+        currency={invoice.currency}
+        templateStyle={activeTemplate}
+        business={mergedBusinessSnapshot}
+        customer={invoice.customer_snapshot ?? invoice.customer ?? null}
+        items={invoice.items ?? []}
+        subtotal={invoice.subtotal}
+        discountTotal={invoice.discount_total}
+        taxTotal={invoice.tax_total}
+        totalAmount={invoice.total_amount}
+        amountPaid={invoice.amount_paid}
+        amountCredited={invoice.amount_credited}
+        balanceDue={invoice.balance_due}
+        paymentInstructions={invoice.payment_instructions}
+        terms={invoice.terms}
+        notes={invoice.notes}
+        footerNote={businessSettings?.default_footer_note}
+      />
 
       {/* Record Payment Modal */}
       <Modal

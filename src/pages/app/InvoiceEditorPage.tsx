@@ -9,6 +9,8 @@ import { calculateDocumentTotals, formatMoney, SUPPORTED_CURRENCIES } from '@/li
 import { addDaysISO, todayISO } from '@/lib/utils';
 import type { TemplateStyle } from '@/types/database';
 import { LineItemsEditor, type EditableLineItem } from '@/components/documents/LineItemsEditor';
+import { TemplateAndLogoPicker } from '@/components/documents/TemplateAndLogoPicker';
+import { normalizeTemplateStyle } from '@/lib/templates';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
 import { Button } from '@/components/ui/Button';
@@ -31,8 +33,8 @@ export function InvoiceEditorPage() {
   const [currency, setCurrency] = useState(activeBusiness?.default_currency ?? 'TZS');
   const [discountType, setDiscountType] = useState<'none' | 'percent' | 'fixed'>('none');
   const [discountValue, setDiscountValue] = useState(0);
-  const [templateStyle, setTemplateStyle] = useState<TemplateStyle>(
-    businessSettings?.default_template_style ?? 'classic_navy'
+  const [templateStyle, setTemplateStyle] = useState<TemplateStyle>(() =>
+    normalizeTemplateStyle(businessSettings?.default_template_style)
   );
   const [paymentInstructions, setPaymentInstructions] = useState(
     businessSettings?.default_payment_instructions ?? ''
@@ -227,6 +229,8 @@ export function InvoiceEditorPage() {
             />
           </div>
 
+          <TemplateAndLogoPicker value={templateStyle} onChange={setTemplateStyle} />
+
           <LineItemsEditor
             items={items}
             products={products}
@@ -237,7 +241,7 @@ export function InvoiceEditorPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Select
                   label="Document Discount"
                   value={discountType}
@@ -258,16 +262,6 @@ export function InvoiceEditorPage() {
                   disabled={discountType === 'none'}
                   value={discountValue}
                   onChange={(e) => setDiscountValue(Number(e.target.value) || 0)}
-                />
-                <Select
-                  label="PDF Template"
-                  value={templateStyle}
-                  onChange={(e) => setTemplateStyle(e.target.value as TemplateStyle)}
-                  options={[
-                    { value: 'classic_navy', label: 'Classic Navy' },
-                    { value: 'modern_minimal', label: 'Modern Minimal' },
-                    { value: 'executive_slate', label: 'Executive Slate' },
-                  ]}
                 />
               </div>
 

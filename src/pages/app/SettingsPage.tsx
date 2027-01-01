@@ -332,9 +332,11 @@ export function SettingsPage() {
                   }))
                 }
                 options={[
-                  { value: 'classic_navy', label: 'Classic Navy' },
-                  { value: 'modern_minimal', label: 'Modern Minimal' },
-                  { value: 'executive_slate', label: 'Executive Slate' },
+                  { value: 'royal_violet', label: 'Royal Violet (Purple Clean)' },
+                  { value: 'charcoal_gold', label: 'Charcoal & Gold Banner' },
+                  { value: 'corporate_navy', label: 'Corporate Navy Accent' },
+                  { value: 'geometric_amber', label: 'Geometric Indigo & Amber' },
+                  { value: 'cobalt_yellow', label: 'Cobalt & Sun Frame' },
                 ]}
               />
             </div>

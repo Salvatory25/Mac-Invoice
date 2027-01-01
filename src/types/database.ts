@@ -63,7 +63,15 @@ export type SubscriptionStatus =
 
 export type BillingCycle = 'monthly' | 'semi_annual' | 'annual';
 
-export type TemplateStyle = 'classic_navy' | 'modern_minimal' | 'executive_slate';
+export type TemplateStyle =
+  | 'royal_violet'
+  | 'charcoal_gold'
+  | 'corporate_navy'
+  | 'geometric_amber'
+  | 'cobalt_yellow'
+  | 'classic_navy'
+  | 'modern_minimal'
+  | 'executive_slate';
 
 export interface Profile {
   id: string;
@@ -320,6 +328,7 @@ export interface ProformaInvoice {
   notes: string | null;
   terms: string | null;
   payment_instructions: string | null;
+  template_style?: TemplateStyle;
   converted_invoice_id: string | null;
   customer_snapshot: CustomerSnapshot | null;
   business_snapshot: BusinessSnapshot | null;
