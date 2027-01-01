@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Copy } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   inviteTeamMember,
@@ -150,12 +150,31 @@ export function TeamPage() {
           <CardHeader title="Pending & Past Invitations" />
           <CardBody className="space-y-2">
             {invitations.map((inv) => (
-              <div key={inv.id} className="flex items-center justify-between text-xs">
+              <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>
                   <span className="font-medium text-slate-900">{inv.email}</span>{' '}
                   <span className="text-slate-500">({ROLE_LABELS[inv.role]})</span>
                 </div>
-                <Badge variant={statusBadgeVariant(inv.status)}>{inv.status}</Badge>
+                <div className="flex items-center gap-2">
+                  {inv.status === 'pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/register?email=${encodeURIComponent(inv.email)}`;
+                        navigator.clipboard.writeText(url);
+                        toast({
+                          variant: 'info',
+                          title: 'Invite link copied',
+                          message: 'Share this link so your employee can register and join automatically.',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Copy className="h-3 w-3" /> Copy Invite Link
+                    </button>
+                  ) : null}
+                  <Badge variant={statusBadgeVariant(inv.status)}>{inv.status}</Badge>
+                </div>
               </div>
             ))}
           </CardBody>

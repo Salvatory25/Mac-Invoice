@@ -57,6 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
+      // Automatically accept any pending team invitations matching this user's verified email
+      await supabase.rpc('accept_pending_invitations');
+
       const [{ data: profileData }, { data: membershipRows }] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle(),
         supabase

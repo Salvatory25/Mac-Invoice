@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
 import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
 
 const registerSchema = z
@@ -23,6 +24,13 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { refreshContext } = useAuth();
+  const prefillEmail =
+    searchParams.get('email') ||
+    (location.state as { email?: string } | null)?.email ||
+    '';
   const [serverError, setServerError] = useState<string | null>(null);
   const [verificationSent, setVerificationSent] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
@@ -31,7 +39,10 @@ export function RegisterPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
+  } = useForm<RegisterForm>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { email: prefillEmail },
+  });
 
   const onSubmit = async (values: RegisterForm) => {
     setServerError(null);
@@ -57,7 +68,20 @@ export function RegisterPage() {
     }
 
     if (data.session) {
-      navigate('/onboarding', { replace: true });
+      // Accept any pending team invitations before routing so invited staff land in their workspace
+      await refreshContext();
+      const { data: memberships } = await supabase
+        .from('business_memberships')
+        .select('id')
+        .eq('user_id', data.session.user.id)
+        .eq('status', 'active')
+        .limit(1);
+
+      if (memberships && memberships.length > 0) {
+        navigate('/app/dashboard', { replace: true });
+      } else {
+        navigate('/onboarding', { replace: true });
+      }
     } else {
       setVerificationSent(true);
     }

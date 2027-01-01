@@ -63,6 +63,7 @@ export function OnboardingPage() {
     saved?.step && saved.step >= 1 && saved.step <= 4 ? saved.step : 1
   );
   const [submitting, setSubmitting] = useState(false);
+  const [createdBusinessId, setCreatedBusinessId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState(() => ({
@@ -128,37 +129,45 @@ export function OnboardingPage() {
 
     setSubmitting(true);
     try {
-      const { data: createdBusiness, error: rpcError } = await supabase.rpc(
-        'create_business_with_owner',
-        {
-          p_name: form.name.trim(),
-          p_slug: slugify(form.name) || 'business',
-          p_business_type: form.business_type,
-          p_industry: form.industry,
-          p_country: form.country,
-          p_email: form.email.trim() || null,
-          p_phone: form.phone.trim() || null,
-          p_address_line1: form.address_line1.trim() || null,
-          p_city: form.city.trim() || null,
-          p_currency: form.currency,
-          p_timezone: form.timezone,
-          p_tin_number: form.tin_number.trim() || null,
-          p_vrn_number: form.vrn_number.trim() || null,
+      let businessId = createdBusinessId;
+
+      if (!businessId) {
+        const { data: createdBusiness, error: rpcError } = await supabase.rpc(
+          'create_business_with_owner',
+          {
+            p_name: form.name.trim(),
+            p_slug: slugify(form.name) || 'business',
+            p_business_type: form.business_type,
+            p_industry: form.industry,
+            p_country: form.country,
+            p_email: form.email.trim() || null,
+            p_phone: form.phone.trim() || null,
+            p_address_line1: form.address_line1.trim() || null,
+            p_city: form.city.trim() || null,
+            p_currency: form.currency,
+            p_timezone: form.timezone,
+            p_tin_number: form.tin_number.trim() || null,
+            p_vrn_number: form.vrn_number.trim() || null,
+          }
+        );
+
+        if (rpcError) throw rpcError;
+        businessId = createdBusiness?.id ?? null;
+        if (businessId) {
+          setCreatedBusinessId(businessId);
+          window.localStorage.setItem('mac_invoice_active_business_id', businessId);
         }
-      );
+      }
 
-      if (rpcError) throw rpcError;
-
-      if (createdBusiness?.id) {
+      if (businessId) {
         await submitOnboardingPayment({
-          businessId: createdBusiness.id,
+          businessId,
           billingCycle: form.billing_cycle as BillingCycle,
           paymentMethod: form.payment_method,
           referenceNumber: form.payment_reference.trim(),
           payerPhone: form.payer_phone.trim() || form.phone.trim() || undefined,
           notes: form.payment_notes.trim() || undefined,
         });
-        window.localStorage.setItem('mac_invoice_active_business_id', createdBusiness.id);
       }
 
       window.sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
