@@ -38,14 +38,37 @@ export async function exportElementToPdf(
     )
   );
 
-  const canvas = await html2canvas(element, {
-    scale: 2.5,
-    useCORS: true,
-    allowTaint: false,
-    backgroundColor: '#ffffff',
-    logging: false,
-    windowWidth: Math.max(element.scrollWidth, 920),
-  });
+  const captureId = `pdf-capture-${Date.now()}`;
+  element.setAttribute('data-pdf-capture', captureId);
+
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await html2canvas(element, {
+      scale: 2.5,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      logging: false,
+      windowWidth: 1120,
+      onclone: (clonedDoc) => {
+        const target = clonedDoc.querySelector(
+          `[data-pdf-capture="${captureId}"]`
+        ) as HTMLElement | null;
+        if (target) {
+          target.style.width = '960px';
+          target.style.minWidth = '960px';
+          target.style.maxWidth = '960px';
+          target.style.boxSizing = 'border-box';
+          target.style.margin = '0';
+          target.querySelectorAll<HTMLElement>('.overflow-x-auto').forEach((el) => {
+            el.style.overflow = 'visible';
+          });
+        }
+      },
+    });
+  } finally {
+    element.removeAttribute('data-pdf-capture');
+  }
 
   const imgData = canvas.toDataURL('image/png', 1.0);
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });

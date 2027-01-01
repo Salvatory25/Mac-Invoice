@@ -113,30 +113,30 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         </div>
 
         {/* Floating Yellow Header + Inner White Sheet */}
-        <div className="mt-7 overflow-hidden rounded-lg bg-white text-neutral-900 shadow-md">
+        <div className="mt-7 overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-md">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
               <thead className="bg-[#f2cf57] text-neutral-900">
-                <tr>
-                  <th className="px-4 py-3 font-bold">NO</th>
-                  <th className="px-4 py-3 font-bold">DESCRIPTION</th>
-                  <th className="px-4 py-3 text-right font-bold">QTY</th>
-                  <th className="px-4 py-3 text-right font-bold">PRICE</th>
-                  <th className="px-4 py-3 text-right font-bold">TOTAL</th>
+                <tr className="border-b border-neutral-300">
+                  <th className="w-[7%] whitespace-nowrap border-r border-neutral-900/15 px-3 py-3 text-center font-bold">NO</th>
+                  <th className="w-[45%] border-r border-neutral-900/15 px-4 py-3 font-bold">DESCRIPTION</th>
+                  <th className="w-[14%] whitespace-nowrap border-r border-neutral-900/15 px-3 py-3 text-right font-bold">QTY</th>
+                  <th className="w-[17%] whitespace-nowrap border-r border-neutral-900/15 px-3 py-3 text-right font-bold">PRICE</th>
+                  <th className="w-[17%] whitespace-nowrap px-4 py-3 text-right font-bold">TOTAL</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-neutral-200">
                 {props.items.map((item, idx) => (
-                  <tr key={item.id ?? idx}>
-                    <td className="px-4 py-3 text-neutral-500">{idx + 1}</td>
-                    <td className="px-4 py-3 font-medium text-neutral-900">{item.description}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                  <tr key={item.id ?? idx} className={idx % 2 === 1 ? 'bg-neutral-50/70' : ''}>
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-center text-neutral-500">{idx + 1}</td>
+                    <td className="break-words border-r border-neutral-200 px-4 py-3 font-medium text-neutral-900">{item.description}</td>
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right tabular-nums">
                       {item.quantity} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right tabular-nums">
                       {formatMoney(item.unit_price, props.currency)}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
                       {formatMoney(item.line_total, props.currency)}
                     </td>
                   </tr>
@@ -145,7 +145,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 border-t border-neutral-100 p-6 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-neutral-200 p-6 sm:grid-cols-2">
             <div className="space-y-3 text-xs text-neutral-600">
               {props.paymentInstructions ? (
                 <div>
@@ -201,7 +201,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         </div>
 
         <div className="space-y-6 p-6 sm:p-8">
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 border-b border-neutral-200 pb-5 sm:grid-cols-2">
             <div>
               <p className="text-xs font-semibold text-neutral-400">Invoice to</p>
               <p className="mt-1 text-base font-bold text-neutral-900">
@@ -226,27 +226,27 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-md border border-neutral-200">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
               <thead>
-                <tr>
-                  <th className="bg-[#f5c518] px-4 py-3 font-bold text-neutral-950">Description</th>
-                  <th className="bg-[#f5c518] px-4 py-3 text-right font-bold text-neutral-950">Price</th>
-                  <th className="bg-[#6b7280] px-4 py-3 text-right font-bold text-white">Qty</th>
-                  <th className="bg-[#6b7280] px-4 py-3 text-right font-bold text-white">Total</th>
+                <tr className="border-b border-neutral-300">
+                  <th className="w-[50%] border-r border-neutral-900/15 bg-[#f5c518] px-4 py-3 font-bold text-neutral-950">Description</th>
+                  <th className="w-[18%] whitespace-nowrap border-r border-neutral-900/15 bg-[#f5c518] px-4 py-3 text-right font-bold text-neutral-950">Price</th>
+                  <th className="w-[14%] whitespace-nowrap border-r border-white/20 bg-[#6b7280] px-4 py-3 text-right font-bold text-white">Qty</th>
+                  <th className="w-[18%] whitespace-nowrap bg-[#6b7280] px-4 py-3 text-right font-bold text-white">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-neutral-200">
                 {props.items.map((item, idx) => (
                   <tr key={item.id ?? idx} className={idx % 2 === 1 ? 'bg-neutral-50' : ''}>
-                    <td className="px-4 py-3 text-neutral-800">{item.description}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="break-words border-r border-neutral-200 px-4 py-3 text-neutral-800">{item.description}</td>
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3 text-right tabular-nums">
                       {formatMoney(item.unit_price, props.currency)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3 text-right tabular-nums">
                       {item.quantity} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
                       {formatMoney(item.line_total, props.currency)}
                     </td>
                   </tr>
@@ -255,7 +255,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 pt-2 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-neutral-200 pt-5 sm:grid-cols-2">
             <div className="space-y-3 text-xs text-neutral-600">
               {props.paymentInstructions ? (
                 <div>
@@ -339,27 +339,29 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </div>
           </div>
 
-          <div className="overflow-x-auto border-y border-[#1c4168]/30">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-neutral-200 text-neutral-600">
+          <div className="overflow-x-auto rounded-md border border-neutral-200">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
+              <thead className="border-b border-neutral-200 bg-slate-50 text-neutral-700">
                 <tr>
-                  <th className="px-3 py-3 font-semibold">No</th>
-                  <th className="px-3 py-3 font-semibold">Item Description</th>
-                  <th className="px-3 py-3 text-right font-semibold">Price</th>
-                  <th className="px-3 py-3 text-right font-semibold">Qty</th>
-                  <th className="bg-[#2c6aa0] px-4 py-3 text-right font-bold text-white">TOTAL</th>
+                  <th className="w-[7%] whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-center font-semibold">No</th>
+                  <th className="w-[45%] border-r border-neutral-200 px-4 py-3 font-semibold">Item Description</th>
+                  <th className="w-[17%] whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right font-semibold">Price</th>
+                  <th className="w-[13%] whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right font-semibold">Qty</th>
+                  <th className="w-[18%] whitespace-nowrap bg-[#2c6aa0] px-4 py-3 text-right font-bold text-white">TOTAL</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-neutral-200">
                 {props.items.map((item, idx) => (
                   <tr key={item.id ?? idx}>
-                    <td className="px-3 py-3 text-neutral-500">{idx + 1}.</td>
-                    <td className="px-3 py-3 font-medium text-neutral-900">{item.description}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-center text-neutral-500">{idx + 1}.</td>
+                    <td className="break-words border-r border-neutral-200 px-4 py-3 font-medium text-neutral-900">{item.description}</td>
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right tabular-nums">
                       {formatMoney(item.unit_price, props.currency)}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{item.quantity}</td>
-                    <td className="bg-[#2c6aa0] px-4 py-3 text-right font-semibold tabular-nums text-white">
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-3 py-3 text-right tabular-nums">
+                      {item.quantity} {item.unit}
+                    </td>
+                    <td className="whitespace-nowrap bg-[#2c6aa0] px-4 py-3 text-right font-semibold tabular-nums text-white">
                       {formatMoney(item.line_total, props.currency)}
                     </td>
                   </tr>
@@ -369,7 +371,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
           </div>
 
           <div className="grid items-start gap-6 sm:grid-cols-2">
-            <div className="rounded-lg bg-slate-50 p-4">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
                 Total Due
               </p>
@@ -465,25 +467,27 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-md border border-neutral-200">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
               <thead className="bg-[#504a93] text-white">
                 <tr>
-                  <th className="px-4 py-3 font-bold">Description</th>
-                  <th className="px-4 py-3 text-right font-bold">Price</th>
-                  <th className="px-4 py-3 text-right font-bold">Quantity</th>
-                  <th className="px-4 py-3 text-right font-bold">Total</th>
+                  <th className="w-[50%] border-r border-white/20 px-4 py-3 font-bold">Description</th>
+                  <th className="w-[18%] whitespace-nowrap border-r border-white/20 px-4 py-3 text-right font-bold">Price</th>
+                  <th className="w-[14%] whitespace-nowrap border-r border-white/20 px-4 py-3 text-right font-bold">Qty</th>
+                  <th className="w-[18%] whitespace-nowrap px-4 py-3 text-right font-bold">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-neutral-200">
                 {props.items.map((item, idx) => (
-                  <tr key={item.id ?? idx}>
-                    <td className="px-4 py-3 font-medium text-neutral-900">{item.description}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">
+                  <tr key={item.id ?? idx} className={idx % 2 === 1 ? 'bg-neutral-50/70' : ''}>
+                    <td className="break-words border-r border-neutral-200 px-4 py-3 font-medium text-neutral-900">{item.description}</td>
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3 text-right tabular-nums">
                       {formatMoney(item.unit_price, props.currency)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{item.quantity}</td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                    <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3 text-right tabular-nums">
+                      {item.quantity} {item.unit}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
                       {formatMoney(item.line_total, props.currency)}
                     </td>
                   </tr>
@@ -492,7 +496,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
             </table>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-neutral-200 pt-5 sm:grid-cols-2">
             <div className="space-y-3 text-xs text-neutral-600">
               {props.paymentInstructions ? (
                 <div>
@@ -521,7 +525,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
   // =========================================================================
   return (
     <div className="print-container overflow-hidden rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-sm sm:p-9">
-      <div className="flex flex-col justify-between gap-6 sm:flex-row">
+      <div className="flex flex-col justify-between gap-6 border-b border-neutral-200 pb-6 sm:flex-row">
         <div className="space-y-2">
           <LogoImg />
           <h2 className="text-xl font-extrabold text-neutral-900">
@@ -542,7 +546,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
       </div>
 
       <div className="mt-6 grid gap-6 text-xs sm:grid-cols-2">
-        <div>
+        <div className="sm:border-r sm:border-neutral-200 sm:pr-6">
           <p className="font-bold text-neutral-900">Office Address</p>
           <p className="mt-1 text-neutral-600">
             {[biz?.address_line1, biz?.city, biz?.country].filter(Boolean).join(', ') || '—'}
@@ -568,27 +572,27 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         </div>
       </div>
 
-      <div className="mt-7 overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="mt-7 overflow-x-auto rounded-md border border-neutral-200">
+        <table className="w-full table-fixed border-collapse text-left text-xs">
           <thead className="bg-[#5b5096] text-white">
             <tr>
-              <th className="px-4 py-3 font-semibold">Items Description</th>
-              <th className="px-4 py-3 text-right font-semibold">Unit Price</th>
-              <th className="px-4 py-3 text-right font-semibold">Qty</th>
-              <th className="px-4 py-3 text-right font-semibold">Total</th>
+              <th className="w-[50%] border-r border-white/20 px-4 py-3 font-semibold">Items Description</th>
+              <th className="w-[18%] whitespace-nowrap border-r border-white/20 px-4 py-3 text-right font-semibold">Unit Price</th>
+              <th className="w-[14%] whitespace-nowrap border-r border-white/20 px-4 py-3 text-right font-semibold">Qty</th>
+              <th className="w-[18%] whitespace-nowrap px-4 py-3 text-right font-semibold">Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200">
             {props.items.map((item, idx) => (
-              <tr key={item.id ?? idx}>
-                <td className="px-4 py-3.5 font-medium text-neutral-900">{item.description}</td>
-                <td className="px-4 py-3.5 text-right tabular-nums">
+              <tr key={item.id ?? idx} className={idx % 2 === 1 ? 'bg-neutral-50/70' : ''}>
+                <td className="break-words border-r border-neutral-200 px-4 py-3.5 font-medium text-neutral-900">{item.description}</td>
+                <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3.5 text-right tabular-nums">
                   {formatMoney(item.unit_price, props.currency)}
                 </td>
-                <td className="px-4 py-3.5 text-right tabular-nums">
+                <td className="whitespace-nowrap border-r border-neutral-200 px-4 py-3.5 text-right tabular-nums">
                   {item.quantity} {item.unit}
                 </td>
-                <td className="px-4 py-3.5 text-right font-semibold tabular-nums">
+                <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums">
                   {formatMoney(item.line_total, props.currency)}
                 </td>
               </tr>
@@ -597,7 +601,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
         </table>
       </div>
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+      <div className="mt-6 grid gap-6 border-t border-neutral-200 pt-6 sm:grid-cols-2">
         <div className="space-y-2 text-xs text-neutral-600">
           {props.notes ? (
             <div>
@@ -613,12 +617,12 @@ export function DocumentPreview(props: DocumentPreviewProps) {
       </div>
 
       <div className="mt-8 grid gap-4 border-t border-neutral-200 pt-5 text-xs text-neutral-600 sm:grid-cols-3">
-        <div>
+        <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
           <p className="font-bold text-neutral-900">Questions?</p>
           <p className="mt-1">Email: {biz?.email || '—'}</p>
           <p>Call: {biz?.phone || '—'}</p>
         </div>
-        <div>
+        <div className="sm:border-r sm:border-neutral-200 sm:pr-4">
           <p className="font-bold text-neutral-900">Payment Info :</p>
           <p className="mt-1 whitespace-pre-line">{props.paymentInstructions || '—'}</p>
         </div>
@@ -642,53 +646,63 @@ function TotalsBlock({
 }) {
   const finalBalance = props.balanceDue ?? props.totalAmount;
   return (
-    <div className="ml-auto w-full max-w-xs space-y-2 text-xs">
-      <div className="flex justify-between text-neutral-600">
-        <span className="font-semibold">SUBTOTAL :</span>
-        <span className="font-semibold tabular-nums">
-          {formatMoney(props.subtotal, props.currency)}
-        </span>
+    <div className="ml-auto w-full max-w-xs overflow-hidden rounded-md border border-neutral-200 text-xs">
+      <div className="divide-y divide-neutral-200 bg-white">
+        <div className="flex justify-between px-4 py-2 text-neutral-600">
+          <span className="font-semibold">SUBTOTAL :</span>
+          <span className="whitespace-nowrap font-semibold tabular-nums">
+            {formatMoney(props.subtotal, props.currency)}
+          </span>
+        </div>
+        {props.discountTotal > 0 ? (
+          <div className="flex justify-between px-4 py-2 text-neutral-600">
+            <span className="font-semibold">DISCOUNT :</span>
+            <span className="whitespace-nowrap font-semibold tabular-nums text-red-600">
+              -{formatMoney(props.discountTotal, props.currency)}
+            </span>
+          </div>
+        ) : null}
+        <div className="flex justify-between px-4 py-2 text-neutral-600">
+          <span className="font-semibold">TAX :</span>
+          <span className="whitespace-nowrap font-semibold tabular-nums">
+            {formatMoney(props.taxTotal, props.currency)}
+          </span>
+        </div>
+        {typeof props.amountPaid === 'number' && props.amountPaid > 0 ? (
+          <div className="flex justify-between px-4 py-2 text-emerald-700">
+            <span className="font-semibold">PAID :</span>
+            <span className="whitespace-nowrap font-semibold tabular-nums">
+              -{formatMoney(props.amountPaid, props.currency)}
+            </span>
+          </div>
+        ) : null}
+        {typeof props.amountCredited === 'number' && props.amountCredited > 0 ? (
+          <div className="flex justify-between px-4 py-2 text-blue-700">
+            <span className="font-semibold">CREDITED :</span>
+            <span className="whitespace-nowrap font-semibold tabular-nums">
+              -{formatMoney(props.amountCredited, props.currency)}
+            </span>
+          </div>
+        ) : null}
       </div>
-      {props.discountTotal > 0 ? (
-        <div className="flex justify-between text-neutral-600">
-          <span className="font-semibold">DISCOUNT :</span>
-          <span className="font-semibold tabular-nums text-red-600">
-            -{formatMoney(props.discountTotal, props.currency)}
-          </span>
-        </div>
-      ) : null}
-      <div className="flex justify-between text-neutral-600">
-        <span className="font-semibold">TAX :</span>
-        <span className="font-semibold tabular-nums">
-          {formatMoney(props.taxTotal, props.currency)}
-        </span>
-      </div>
-      {typeof props.amountPaid === 'number' && props.amountPaid > 0 ? (
-        <div className="flex justify-between text-emerald-700">
-          <span className="font-semibold">PAID :</span>
-          <span className="font-semibold tabular-nums">
-            -{formatMoney(props.amountPaid, props.currency)}
-          </span>
-        </div>
-      ) : null}
-      {typeof props.amountCredited === 'number' && props.amountCredited > 0 ? (
-        <div className="flex justify-between text-blue-700">
-          <span className="font-semibold">CREDITED :</span>
-          <span className="font-semibold tabular-nums">
-            -{formatMoney(props.amountCredited, props.currency)}
-          </span>
-        </div>
-      ) : null}
-      <div
-        className="mt-2 flex items-center justify-between rounded-md px-4 py-2.5 text-sm font-extrabold"
+      <table
+        className="w-full border-collapse"
         style={{
           backgroundColor: accentHex,
           color: textOnAccent === 'light' ? '#ffffff' : '#0f172a',
         }}
       >
-        <span>TOTAL DUE :</span>
-        <span className="tabular-nums">{formatMoney(finalBalance, props.currency)}</span>
-      </div>
+        <tbody>
+          <tr>
+            <td className="px-4 py-3 text-left align-middle text-sm font-extrabold leading-none">
+              TOTAL DUE :
+            </td>
+            <td className="whitespace-nowrap px-4 py-3 text-right align-middle text-sm font-extrabold leading-none tabular-nums">
+              {formatMoney(finalBalance, props.currency)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
