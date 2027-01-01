@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,6 +9,7 @@ import {
   Plus,
   Download,
   ArrowRightLeft,
+  Printer,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { listCustomers, listProducts } from '@/services/coreService';
@@ -29,13 +30,15 @@ import {
   downloadDeliveryNotePdf,
   downloadProformaPdf,
   downloadReceiptPdf,
+  exportElementToPdf,
 } from '@/lib/pdf/documentPdf';
+import { DocumentPreview } from '@/components/documents/DocumentPreview';
 import { calculateDocumentTotals, formatMoney, SUPPORTED_CURRENCIES } from '@/lib/money';
 import { addDaysISO, formatDate, getPaymentMethodLabel, todayISO } from '@/lib/utils';
 import { LineItemsEditor, type EditableLineItem } from '@/components/documents/LineItemsEditor';
 import { TemplateAndLogoPicker } from '@/components/documents/TemplateAndLogoPicker';
 import { normalizeTemplateStyle } from '@/lib/templates';
-import type { TemplateStyle } from '@/types/database';
+import type { ProformaInvoice, TemplateStyle } from '@/types/database';
 import { PageHeader, EmptyState, LoadingSpinner } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -55,6 +58,9 @@ export function ProformaPage() {
   const businessId = activeBusiness?.id ?? '';
 
   const [open, setOpen] = useState(false);
+  const [previewProforma, setPreviewProforma] = useState<ProformaInvoice | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const proformaPreviewRef = useRef<HTMLDivElement>(null);
   const [customerId, setCustomerId] = useState('');
   const [issueDate, setIssueDate] = useState(todayISO());
   const [validUntil, setValidUntil] = useState(addDaysISO(todayISO(), 14));
@@ -191,9 +197,9 @@ export function ProformaPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => downloadProformaPdf(p, businessSettings?.default_footer_note)}
+                          onClick={() => setPreviewProforma(p)}
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy-900"
-                          title="Download PDF"
+                          title="Preview & Download Exact PDF"
                         >
                           <Download className="h-4 w-4" />
                         </button>
@@ -257,6 +263,76 @@ export function ProformaPage() {
             </div>
           </div>
         </form>
+      </Modal>
+      <Modal
+        open={Boolean(previewProforma)}
+        onClose={() => setPreviewProforma(null)}
+        title={`Proforma Preview — ${previewProforma?.proforma_number ?? ''}`}
+        size="xl"
+      >
+        {previewProforma ? (
+          <div className="space-y-4">
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => window.print()}>
+                <Printer className="h-3.5 w-3.5" /> Print
+              </Button>
+              <Button
+                size="sm"
+                loading={exportingPdf}
+                onClick={async () => {
+                  setExportingPdf(true);
+                  try {
+                    if (proformaPreviewRef.current) {
+                      await exportElementToPdf(
+                        proformaPreviewRef.current,
+                        `${previewProforma.proforma_number}.pdf`
+                      );
+                    } else {
+                      await downloadProformaPdf(
+                        previewProforma,
+                        businessSettings?.default_footer_note
+                      );
+                    }
+                  } finally {
+                    setExportingPdf(false);
+                  }
+                }}
+              >
+                <Download className="h-3.5 w-3.5" /> Download Exact PDF
+              </Button>
+            </div>
+            <div ref={proformaPreviewRef}>
+              <DocumentPreview
+                title="Proforma Invoice"
+                subtitle="PROFORMA DOCUMENT — NOT A TAX INVOICE"
+                docNumber={previewProforma.proforma_number}
+                status={previewProforma.status}
+                issueDate={previewProforma.issue_date}
+                secondaryDateLabel="Valid Until"
+                secondaryDate={previewProforma.valid_until}
+                currency={previewProforma.currency}
+                templateStyle={previewProforma.template_style}
+                business={{
+                  ...(previewProforma.business_snapshot ?? {
+                    name: activeBusiness?.name ?? 'Business',
+                  }),
+                  logo_url:
+                    previewProforma.business_snapshot?.logo_url ?? activeBusiness?.logo_url ?? null,
+                }}
+                customer={previewProforma.customer_snapshot ?? previewProforma.customer ?? null}
+                items={previewProforma.items ?? []}
+                subtotal={previewProforma.subtotal}
+                discountTotal={previewProforma.discount_total}
+                taxTotal={previewProforma.tax_total}
+                totalAmount={previewProforma.total_amount}
+                paymentInstructions={previewProforma.payment_instructions}
+                terms={previewProforma.terms}
+                notes={previewProforma.notes}
+                footerNote={businessSettings?.default_footer_note}
+              />
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

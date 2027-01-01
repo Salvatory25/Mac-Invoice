@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import html2canvas from 'html2canvas';
 import { formatMoney } from '@/lib/money';
 import { formatDate, getPaymentMethodLabel } from '@/lib/utils';
 import { normalizeTemplateStyle } from '@/lib/templates';
@@ -13,6 +14,62 @@ import type {
   Receipt,
   TemplateStyle,
 } from '@/types/database';
+
+/**
+ * Captures the exact rendered DocumentPreview DOM element at high DPI (2.5x)
+ * and saves it as a multi-page A4 PDF so the downloaded PDF matches the
+ * workspace design 100% pixel-for-pixel.
+ */
+export async function exportElementToPdf(
+  element: HTMLElement,
+  filename: string
+): Promise<void> {
+  // Wait for any images inside the preview (e.g. uploaded business logo) to finish loading
+  const images = Array.from(element.querySelectorAll('img'));
+  await Promise.all(
+    images.map(
+      (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+            })
+    )
+  );
+
+  const canvas = await html2canvas(element, {
+    scale: 2.5,
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: '#ffffff',
+    logging: false,
+    windowWidth: Math.max(element.scrollWidth, 920),
+  });
+
+  const imgData = canvas.toDataURL('image/png', 1.0);
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 18;
+  const usableWidth = pageWidth - margin * 2;
+  const imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+  let heightLeft = imgHeight;
+  let position = margin;
+
+  pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight, undefined, 'FAST');
+  heightLeft -= pageHeight - margin * 2;
+
+  while (heightLeft > 4) {
+    position = heightLeft - imgHeight + margin;
+    pdf.addPage();
+    pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight, undefined, 'FAST');
+    heightLeft -= pageHeight - margin * 2;
+  }
+
+  pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
+}
 
 type Rgb = [number, number, number];
 

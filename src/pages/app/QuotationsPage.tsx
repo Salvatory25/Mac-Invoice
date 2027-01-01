@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileCheck2, Plus, Download, ArrowRightLeft, Link as LinkIcon, Check, X } from 'lucide-react';
+import { FileCheck2, Plus, Download, ArrowRightLeft, Link as LinkIcon, Check, X, Eye, Printer } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { listCustomers, listProducts } from '@/services/coreService';
 import {
@@ -10,13 +10,14 @@ import {
   listQuotations,
   updateQuotationStatus,
 } from '@/services/documentService';
-import { downloadQuotationPdf } from '@/lib/pdf/documentPdf';
+import { downloadQuotationPdf, exportElementToPdf } from '@/lib/pdf/documentPdf';
+import { DocumentPreview } from '@/components/documents/DocumentPreview';
 import { calculateDocumentTotals, formatMoney, SUPPORTED_CURRENCIES } from '@/lib/money';
 import { addDaysISO, formatDate, todayISO } from '@/lib/utils';
 import { LineItemsEditor, type EditableLineItem } from '@/components/documents/LineItemsEditor';
 import { TemplateAndLogoPicker } from '@/components/documents/TemplateAndLogoPicker';
 import { normalizeTemplateStyle } from '@/lib/templates';
-import type { TemplateStyle } from '@/types/database';
+import type { Quotation, TemplateStyle } from '@/types/database';
 import { PageHeader, EmptyState, LoadingSpinner } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -33,6 +34,9 @@ export function QuotationsPage() {
   const businessId = activeBusiness?.id ?? '';
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [previewQuote, setPreviewQuote] = useState<Quotation | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const quotePreviewRef = useRef<HTMLDivElement>(null);
   const [customerId, setCustomerId] = useState('');
   const [issueDate, setIssueDate] = useState(todayISO());
   const [expiryDate, setExpiryDate] = useState(addDaysISO(todayISO(), 14));
@@ -190,7 +194,15 @@ export function QuotationsPage() {
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => downloadQuotationPdf(q, businessSettings?.default_footer_note)}
+                          onClick={() => setPreviewQuote(q)}
+                          className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy-900"
+                          title="Preview & Download Exact PDF"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewQuote(q)}
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy-900"
                           title="Download PDF"
                         >
@@ -321,6 +333,68 @@ export function QuotationsPage() {
             </div>
           </div>
         </form>
+      </Modal>
+      <Modal
+        open={Boolean(previewQuote)}
+        onClose={() => setPreviewQuote(null)}
+        title={`Quotation Preview — ${previewQuote?.quotation_number ?? ''}`}
+        size="xl"
+      >
+        {previewQuote ? (
+          <div className="space-y-4">
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => window.print()}>
+                <Printer className="h-3.5 w-3.5" /> Print
+              </Button>
+              <Button
+                size="sm"
+                loading={exportingPdf}
+                onClick={async () => {
+                  setExportingPdf(true);
+                  try {
+                    if (quotePreviewRef.current) {
+                      await exportElementToPdf(
+                        quotePreviewRef.current,
+                        `${previewQuote.quotation_number}.pdf`
+                      );
+                    } else {
+                      await downloadQuotationPdf(previewQuote, businessSettings?.default_footer_note);
+                    }
+                  } finally {
+                    setExportingPdf(false);
+                  }
+                }}
+              >
+                <Download className="h-3.5 w-3.5" /> Download Exact PDF
+              </Button>
+            </div>
+            <div ref={quotePreviewRef}>
+              <DocumentPreview
+                title="Quotation"
+                docNumber={previewQuote.quotation_number}
+                status={previewQuote.status}
+                issueDate={previewQuote.issue_date}
+                secondaryDateLabel="Valid Until"
+                secondaryDate={previewQuote.expiry_date}
+                currency={previewQuote.currency}
+                templateStyle={previewQuote.template_style}
+                business={{
+                  ...(previewQuote.business_snapshot ?? { name: activeBusiness?.name ?? 'Business' }),
+                  logo_url: previewQuote.business_snapshot?.logo_url ?? activeBusiness?.logo_url ?? null,
+                }}
+                customer={previewQuote.customer_snapshot ?? previewQuote.customer ?? null}
+                items={previewQuote.items ?? []}
+                subtotal={previewQuote.subtotal}
+                discountTotal={previewQuote.discount_total}
+                taxTotal={previewQuote.tax_total}
+                totalAmount={previewQuote.total_amount}
+                terms={previewQuote.terms}
+                notes={previewQuote.notes}
+                footerNote={businessSettings?.default_footer_note}
+              />
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

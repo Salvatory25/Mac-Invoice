@@ -45,6 +45,7 @@ export function DocumentPreview(props: DocumentPreviewProps) {
       <img
         src={biz.logo_url}
         alt={biz.name || 'Business Logo'}
+        crossOrigin="anonymous"
         className={`h-14 max-w-[160px] object-contain ${darkBg ? 'rounded bg-white/95 p-1.5' : ''}`}
       />
     ) : null;

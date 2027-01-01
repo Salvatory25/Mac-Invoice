@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -23,7 +23,7 @@ import {
 } from '@/services/documentService';
 import { recordInvoicePayment } from '@/services/financeService';
 import { sendDocumentEmail } from '@/services/platformService';
-import { downloadInvoicePdf } from '@/lib/pdf/documentPdf';
+import { downloadInvoicePdf, exportElementToPdf } from '@/lib/pdf/documentPdf';
 import { formatMoney } from '@/lib/money';
 import { formatDate, todayISO } from '@/lib/utils';
 import type { PaymentMethod, TemplateStyle } from '@/types/database';
@@ -47,6 +47,8 @@ export function InvoiceDetailPage() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cnModalOpen, setCnModalOpen] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(todayISO());
@@ -231,16 +233,35 @@ export function InvoiceDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() =>
-              downloadInvoicePdf(
-                {
-                  ...invoice,
-                  template_style: activeTemplate,
-                  business_snapshot: mergedBusinessSnapshot,
-                },
-                businessSettings?.default_footer_note
-              )
-            }
+            loading={exportingPdf}
+            onClick={async () => {
+              setExportingPdf(true);
+              try {
+                if (previewRef.current) {
+                  await exportElementToPdf(previewRef.current, `${invoice.invoice_number}.pdf`);
+                } else {
+                  await downloadInvoicePdf(
+                    {
+                      ...invoice,
+                      template_style: activeTemplate,
+                      business_snapshot: mergedBusinessSnapshot,
+                    },
+                    businessSettings?.default_footer_note
+                  );
+                }
+              } catch {
+                await downloadInvoicePdf(
+                  {
+                    ...invoice,
+                    template_style: activeTemplate,
+                    business_snapshot: mergedBusinessSnapshot,
+                  },
+                  businessSettings?.default_footer_note
+                );
+              } finally {
+                setExportingPdf(false);
+              }
+            }}
           >
             <Download className="h-3.5 w-3.5" /> Download PDF
           </Button>
@@ -296,31 +317,33 @@ export function InvoiceDetailPage() {
         </div>
       </div>
 
-      {/* Printable Invoice Preview (mirrors all 5 PDF templates + logo) */}
-      <DocumentPreview
-        title="Invoice"
-        docNumber={invoice.invoice_number}
-        status={invoice.status}
-        issueDate={invoice.issue_date}
-        secondaryDateLabel="Due Date"
-        secondaryDate={invoice.due_date}
-        currency={invoice.currency}
-        templateStyle={activeTemplate}
-        business={mergedBusinessSnapshot}
-        customer={invoice.customer_snapshot ?? invoice.customer ?? null}
-        items={invoice.items ?? []}
-        subtotal={invoice.subtotal}
-        discountTotal={invoice.discount_total}
-        taxTotal={invoice.tax_total}
-        totalAmount={invoice.total_amount}
-        amountPaid={invoice.amount_paid}
-        amountCredited={invoice.amount_credited}
-        balanceDue={invoice.balance_due}
-        paymentInstructions={invoice.payment_instructions}
-        terms={invoice.terms}
-        notes={invoice.notes}
-        footerNote={businessSettings?.default_footer_note}
-      />
+      {/* Printable Invoice Preview (captured 1:1 into downloaded PDF) */}
+      <div ref={previewRef}>
+        <DocumentPreview
+          title="Invoice"
+          docNumber={invoice.invoice_number}
+          status={invoice.status}
+          issueDate={invoice.issue_date}
+          secondaryDateLabel="Due Date"
+          secondaryDate={invoice.due_date}
+          currency={invoice.currency}
+          templateStyle={activeTemplate}
+          business={mergedBusinessSnapshot}
+          customer={invoice.customer_snapshot ?? invoice.customer ?? null}
+          items={invoice.items ?? []}
+          subtotal={invoice.subtotal}
+          discountTotal={invoice.discount_total}
+          taxTotal={invoice.tax_total}
+          totalAmount={invoice.total_amount}
+          amountPaid={invoice.amount_paid}
+          amountCredited={invoice.amount_credited}
+          balanceDue={invoice.balance_due}
+          paymentInstructions={invoice.payment_instructions}
+          terms={invoice.terms}
+          notes={invoice.notes}
+          footerNote={businessSettings?.default_footer_note}
+        />
+      </div>
 
       {/* Record Payment Modal */}
       <Modal
