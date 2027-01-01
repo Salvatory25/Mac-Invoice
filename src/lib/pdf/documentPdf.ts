@@ -143,6 +143,24 @@ const TEMPLATE_PALETTES: Record<string, { primary: Rgb; accent: Rgb; headerBg: R
     headerBg: [74, 98, 168],
     headerText: [255, 255, 255],
   },
+  obsidian_lime: {
+    primary: [7, 10, 6],
+    accent: [163, 217, 41],
+    headerBg: [7, 10, 6],
+    headerText: [255, 255, 255],
+  },
+  emerald_executive: {
+    primary: [6, 78, 59],
+    accent: [217, 119, 6],
+    headerBg: [6, 78, 59],
+    headerText: [255, 255, 255],
+  },
+  minimal_slate: {
+    primary: [15, 23, 42],
+    accent: [51, 65, 85],
+    headerBg: [255, 255, 255],
+    headerText: [15, 23, 42],
+  },
 };
 
 async function loadImageAsDataUrl(url?: string | null): Promise<{ dataUrl: string; format: 'PNG' | 'JPEG' } | null> {

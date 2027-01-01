@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Logo } from '@/components/ui/Logo';
-import { Badge } from '@/components/ui/Badge';
 import { ROLE_LABELS } from '@/lib/permissions';
 import { t, type AppLanguage } from '@/lib/i18n';
 import type { PermissionKey } from '@/types/database';
@@ -103,61 +102,71 @@ export function AppLayout() {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-navy-950 text-slate-200">
-      <div className="flex h-16 items-center justify-between border-b border-navy-900 px-4">
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#070a06] text-neutral-200">
+      {/* Subtle Ambient Lime Glow */}
+      <div
+        className="pointer-events-none absolute -top-20 left-1/2 h-48 w-64 -translate-x-1/2 rounded-full bg-[#a3d929]/15 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative flex h-16 items-center justify-between border-b border-white/10 px-4">
         <Link to="/app/dashboard" onClick={() => setSidebarOpen(false)}>
-          <Logo variant="light" />
+          <Logo variant="lime" />
         </Link>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="rounded-md p-1.5 text-slate-400 hover:bg-navy-900 hover:text-white lg:hidden"
+          className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white lg:hidden"
           aria-label="Close sidebar"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Business switcher */}
-      <div className="border-b border-navy-900 p-3">
-        <label className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          <Building2 className="h-3 w-3" /> Active Business
-        </label>
-        <select
-          value={activeBusiness?.id ?? ''}
-          onChange={(e) => {
-            if (e.target.value === '__new__') {
-              navigate('/onboarding');
-            } else {
-              switchBusiness(e.target.value);
-            }
-          }}
-          className="w-full rounded-md border border-navy-800 bg-navy-900 px-2.5 py-1.5 text-xs font-medium text-white focus:border-blue-500 focus:outline-none"
-        >
-          {memberships.map((m) => (
-            <option key={m.business_id} value={m.business_id}>
-              {m.business?.name} ({m.business?.default_currency})
+      {/* Glass Business Switcher */}
+      <div className="relative border-b border-white/10 p-3">
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 backdrop-blur-md">
+          <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+            <Building2 className="h-3 w-3 text-[#a3d929]" /> Active Workspace
+          </label>
+          <select
+            value={activeBusiness?.id ?? ''}
+            onChange={(e) => {
+              if (e.target.value === '__new__') {
+                navigate('/onboarding');
+              } else {
+                switchBusiness(e.target.value);
+              }
+            }}
+            className="w-full rounded-lg border border-white/15 bg-[#0e150b] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-[#a3d929] focus:outline-none"
+          >
+            {memberships.map((m) => (
+              <option key={m.business_id} value={m.business_id} className="bg-[#070a06] text-white">
+                {m.business?.name} ({m.business?.default_currency})
+              </option>
+            ))}
+            <option value="__new__" className="bg-[#070a06] text-[#a3d929]">
+              + Add Another Business
             </option>
-          ))}
-          <option value="__new__">+ Add Another Business</option>
-        </select>
-        {activeRole ? (
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Role: {ROLE_LABELS[activeRole]}</span>
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === 'en' ? 'sw' : 'en'))}
-              className="rounded bg-navy-900 px-1.5 py-0.5 text-[10px] font-semibold text-navy-200 hover:bg-navy-800"
-              title="Switch interface language (English / Swahili)"
-            >
-              {lang === 'en' ? 'EN' : 'SW'}
-            </button>
-          </div>
-        ) : null}
+          </select>
+          {activeRole ? (
+            <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-400">
+              <span className="truncate">Role: <strong className="text-neutral-200">{ROLE_LABELS[activeRole]}</strong></span>
+              <button
+                type="button"
+                onClick={() => setLang((l) => (l === 'en' ? 'sw' : 'en'))}
+                className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-[#a3d929] transition hover:bg-white/10"
+                title="Switch interface language (English / Swahili)"
+              >
+                {lang === 'en' ? 'EN' : 'SW'}
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Application navigation">
+      <nav className="relative flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Application navigation">
         {NAV_SECTIONS.map((section) => {
           const visibleItems = section.items.filter(
             (item) => !item.permission || can(item.permission)
@@ -165,7 +174,7 @@ export function AppLayout() {
           if (visibleItems.length === 0) return null;
           return (
             <div key={section.heading}>
-              <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                 {section.heading}
               </p>
               <div className="space-y-0.5">
@@ -178,10 +187,10 @@ export function AppLayout() {
                       onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
+                          'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all',
                           isActive
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-300 hover:bg-navy-900 hover:text-white'
+                            ? 'bg-[#a3d929] text-neutral-950 shadow-[0_4px_16px_rgba(163,217,41,0.28)]'
+                            : 'text-neutral-300 hover:bg-white/[0.06] hover:text-white'
                         )
                       }
                     >
@@ -196,10 +205,10 @@ export function AppLayout() {
         })}
 
         {isSuperAdmin ? (
-          <div className="border-t border-navy-900 pt-4">
+          <div className="border-t border-white/10 pt-4">
             <Link
               to="/admin"
-              className="flex items-center gap-2.5 rounded-md bg-amber-500/10 px-2.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+              className="flex items-center gap-2.5 rounded-xl border border-[#a3d929]/30 bg-[#a3d929]/10 px-3 py-2.5 text-xs font-bold text-[#a3d929] transition hover:bg-[#a3d929]/20"
             >
               <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>Super Admin Console</span>
@@ -208,19 +217,19 @@ export function AppLayout() {
         ) : null}
       </nav>
 
-      {/* Footer user card */}
-      <div className="border-t border-navy-900 p-3">
-        <div className="flex items-center justify-between gap-2">
+      {/* Footer Glass User Card */}
+      <div className="relative border-t border-white/10 p-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 backdrop-blur-md">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">
+            <p className="truncate text-xs font-bold text-white">
               {profile?.full_name || profile?.email}
             </p>
-            <p className="truncate text-[11px] text-slate-400">{profile?.email}</p>
+            <p className="truncate text-[11px] text-neutral-400">{profile?.email}</p>
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-navy-900 hover:text-white"
+            className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-500/15 hover:text-red-300"
             title="Sign out"
             aria-label="Sign out"
           >
@@ -232,45 +241,77 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="relative flex min-h-screen bg-[#f4f7f2] text-slate-900">
+      {/* Subtle Ambient Page Gradients */}
+      <div
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#a3d929]/12 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+      </div>
+
       {/* Desktop sidebar */}
-      <aside className="no-print hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
+      <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 lg:block">
+        {sidebarContent}
+      </aside>
 
       {/* Mobile drawer */}
       {sidebarOpen ? (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setSidebarOpen(false)} />
-          <div className="relative z-10 w-64 max-w-[80vw]">{sidebarContent}</div>
+          <div
+            className="fixed inset-0 bg-[#070a06]/70 backdrop-blur-sm"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <div className="relative z-10 w-64 max-w-[82vw]">{sidebarContent}</div>
         </div>
       ) : null}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="truncate text-sm font-semibold text-slate-800">
-              {activeBusiness?.name}
-            </span>
-            {activeBusiness?.default_currency ? (
-              <Badge variant="navy" className="hidden sm:inline-flex">
-                {activeBusiness.default_currency}
-              </Badge>
-            ) : null}
+            <div className="flex items-center gap-2.5">
+              {activeBusiness?.logo_url ? (
+                <img
+                  src={activeBusiness.logo_url}
+                  alt={activeBusiness.name}
+                  className="hidden h-7 w-7 rounded-md border border-slate-200 bg-white object-contain p-0.5 sm:block"
+                />
+              ) : null}
+              <span className="truncate text-sm font-bold tracking-tight text-slate-900">
+                {activeBusiness?.name}
+              </span>
+              {activeBusiness?.default_currency ? (
+                <span className="hidden rounded-full border border-[#a3d929]/40 bg-[#f6fbe9] px-2.5 py-0.5 text-[11px] font-bold text-[#3f5908] sm:inline-flex">
+                  {activeBusiness.default_currency}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {can('ai.use') ? (
+              <Link
+                to="/app/ai"
+                className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-[#a3d929] hover:bg-[#f6fbe9] sm:inline-flex"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#658f0e]" />
+                Mac-Invoice AI
+              </Link>
+            ) : null}
             {can('invoices.create') ? (
               <Link
                 to="/app/invoices/new"
-                className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-navy-800"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#070a06] px-3.5 py-1.5 text-xs font-bold text-[#a3d929] shadow-sm transition hover:bg-[#162013]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">New Invoice</span>
@@ -278,7 +319,7 @@ export function AppLayout() {
             ) : null}
             <Link
               to="/app/notifications"
-              className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-full border border-slate-200/80 bg-white/90 p-2 text-slate-600 transition hover:border-[#a3d929] hover:text-slate-950"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />

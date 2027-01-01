@@ -80,12 +80,12 @@ export function TemplateAndLogoPicker({ value, onChange }: TemplateAndLogoPicker
         </label>
       </div>
 
-      {/* 5 Visual Invoice Template Cards */}
+      {/* 8 Visual Invoice Template Cards */}
       <div>
         <p className="mb-2.5 text-xs font-semibold text-slate-900">
-          Choose Document Template (5 Designs)
+          Choose Document Template ({DOCUMENT_TEMPLATES.length} Designs)
         </p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {DOCUMENT_TEMPLATES.map((tpl) => {
             const isSelected = selected === tpl.id;
             return (
@@ -95,11 +95,11 @@ export function TemplateAndLogoPicker({ value, onChange }: TemplateAndLogoPicker
                 onClick={() => onChange(tpl.id)}
                 className={`group relative flex flex-col overflow-hidden rounded-lg border-2 bg-white p-2 text-left transition-all ${
                   isSelected
-                    ? 'border-[#0b1d3a] ring-2 ring-[#a3d929]/50 shadow-sm'
+                    ? 'border-[#070a06] ring-2 ring-[#a3d929]/60 shadow-sm'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                {/* Mini Visual Representation of Each Uploaded Design */}
+                {/* Mini Visual Representation of Each Design */}
                 <div className="relative mb-2 h-14 w-full overflow-hidden rounded border border-slate-100 bg-white">
                   {tpl.id === 'royal_violet' && (
                     <div className="flex h-full flex-col justify-between p-1.5">
@@ -161,6 +161,37 @@ export function TemplateAndLogoPicker({ value, onChange }: TemplateAndLogoPicker
                       </div>
                       <div className="h-2 w-full bg-[#f2cf57]" />
                       <div className="flex-1 bg-white" />
+                    </div>
+                  )}
+                  {tpl.id === 'obsidian_lime' && (
+                    <div className="flex h-full flex-col">
+                      <div className="flex h-4 w-full items-center justify-between border-b-2 border-[#a3d929] bg-[#070a06] px-1.5">
+                        <span className="h-1.5 w-5 rounded bg-[#a3d929]" />
+                        <span className="h-1.5 w-4 rounded bg-white/60" />
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between p-1.5">
+                        <div className="h-2 w-full rounded-sm bg-[#070a06]" />
+                        <div className="ml-auto h-2.5 w-9 rounded-sm bg-[#a3d929]" />
+                      </div>
+                    </div>
+                  )}
+                  {tpl.id === 'emerald_executive' && (
+                    <div className="flex h-full flex-col">
+                      <div className="h-4 w-full border-b-2 border-[#d97706] bg-[#064e3b]" />
+                      <div className="flex flex-1 flex-col justify-between p-1.5">
+                        <div className="h-2 w-full rounded-sm bg-[#064e3b]/90" />
+                        <div className="ml-auto h-2.5 w-9 rounded-sm bg-[#064e3b]" />
+                      </div>
+                    </div>
+                  )}
+                  {tpl.id === 'minimal_slate' && (
+                    <div className="flex h-full flex-col justify-between p-1.5">
+                      <div className="flex items-center justify-between border-b border-slate-900 pb-1">
+                        <span className="h-1.5 w-6 bg-slate-900" />
+                        <span className="h-1.5 w-5 bg-slate-400" />
+                      </div>
+                      <div className="h-1.5 w-full border-y border-slate-900 bg-slate-100" />
+                      <div className="ml-auto h-2.5 w-9 bg-slate-900" />
                     </div>
                   )}
                 </div>

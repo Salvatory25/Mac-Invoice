@@ -10,15 +10,17 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
           query: ['@tanstack/react-query'],
           supabase: ['@supabase/supabase-js'],
+          icons: ['lucide-react'],
           charts: ['recharts'],
-          pdf: ['jspdf', 'jspdf-autotable'],
+          pdf: ['jspdf', 'jspdf-autotable', 'html2canvas'],
         },
       },
     },

@@ -69,6 +69,9 @@ export type TemplateStyle =
   | 'corporate_navy'
   | 'geometric_amber'
   | 'cobalt_yellow'
+  | 'obsidian_lime'
+  | 'emerald_executive'
+  | 'minimal_slate'
   | 'classic_navy'
   | 'modern_minimal'
   | 'executive_slate';

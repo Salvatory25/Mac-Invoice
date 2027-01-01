@@ -50,6 +50,30 @@ export const DOCUMENT_TEMPLATES: DocumentTemplateMeta[] = [
     accent: '#f2cf57',
     surface: '#4a62a8',
   },
+  {
+    id: 'obsidian_lime',
+    name: 'Obsidian & Lime',
+    subtitle: 'Signature MacTech obsidian header with electric lime accents',
+    primary: '#070a06',
+    accent: '#a3d929',
+    surface: '#ffffff',
+  },
+  {
+    id: 'emerald_executive',
+    name: 'Emerald Executive',
+    subtitle: 'Deep forest emerald header with warm gold borders',
+    primary: '#064e3b',
+    accent: '#d97706',
+    surface: '#ffffff',
+  },
+  {
+    id: 'minimal_slate',
+    name: 'Minimal Swiss',
+    subtitle: 'Ultra-crisp monochrome typography & jet-black totals bar',
+    primary: '#0f172a',
+    accent: '#334155',
+    surface: '#ffffff',
+  },
 ];
 
 export function normalizeTemplateStyle(style?: TemplateStyle | null): TemplateStyle {
@@ -59,11 +83,14 @@ export function normalizeTemplateStyle(style?: TemplateStyle | null): TemplateSt
     style === 'charcoal_gold' ||
     style === 'corporate_navy' ||
     style === 'geometric_amber' ||
-    style === 'cobalt_yellow'
+    style === 'cobalt_yellow' ||
+    style === 'obsidian_lime' ||
+    style === 'emerald_executive' ||
+    style === 'minimal_slate'
   ) {
     return style;
   }
   if (style === 'executive_slate') return 'charcoal_gold';
-  if (style === 'modern_minimal') return 'royal_violet';
+  if (style === 'modern_minimal') return 'minimal_slate';
   return 'corporate_navy';
 }
