@@ -59,7 +59,7 @@ export async function sendBusinessSms(params: {
 export async function listTeamMembers(businessId: string): Promise<BusinessMembership[]> {
   const { data, error } = await supabase
     .from('business_memberships')
-    .select('*, profile:profiles(*)')
+    .select('*, profile:profiles!business_memberships_user_id_fkey(*)')
     .eq('business_id', businessId)
     .order('joined_at');
   if (error) throw error;
@@ -211,10 +211,20 @@ export async function listAllUsersAdmin(): Promise<
 > {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, phone, is_super_admin, created_at, memberships:business_memberships(role, status, business:businesses(name))')
+    .select(
+      'id, email, full_name, phone, is_super_admin, created_at, memberships:business_memberships!business_memberships_user_id_fkey(role, status, business:businesses(name))'
+    )
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data as any[]) ?? [];
+  return (data as unknown as Array<{
+    id: string;
+    email: string;
+    full_name: string | null;
+    phone: string | null;
+    is_super_admin: boolean;
+    created_at: string;
+    memberships?: Array<{ role: RoleKey; status: string; business?: { name: string } | null }>;
+  }>) ?? [];
 }
 
 export async function submitOnboardingPayment(params: {

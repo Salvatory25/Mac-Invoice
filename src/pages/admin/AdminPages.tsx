@@ -1,6 +1,18 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CreditCard, LifeBuoy, ShieldAlert, Plus, Edit2, Users, Search } from 'lucide-react';
+import {
+  Building2,
+  CreditCard,
+  LifeBuoy,
+  Plus,
+  Edit2,
+  Users,
+  Search,
+  Clock,
+  ArrowRight,
+  Banknote,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   addTicketReply,
@@ -42,6 +54,10 @@ export function AdminDashboardPage() {
     queryKey: ['admin_subscriptions'],
     queryFn: listAllSubscriptionsAdmin,
   });
+  const { data: transactions = [] } = useQuery({
+    queryKey: ['admin_payment_transactions'],
+    queryFn: listPaymentTransactionsAdmin,
+  });
   const { data: tickets = [] } = useQuery({
     queryKey: ['admin_tickets'],
     queryFn: () => listSupportTickets(),
@@ -51,20 +67,134 @@ export function AdminDashboardPage() {
 
   const activeSubs = subs.filter((s) => s.status === 'active').length;
   const trialSubs = subs.filter((s) => s.status === 'trialing').length;
+  const pendingTx = transactions.filter((t) => t.status === 'pending');
+  const confirmedRevenue = transactions
+    .filter((t) => t.status === 'confirmed')
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
   const openTickets = tickets.filter((t) => ['open', 'in_progress'].includes(t.status)).length;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Mac-Invoice Platform Overview"
-        description="Super-admin SaaS telemetry. Private tenant financial records remain isolated by PostgreSQL RLS."
+        description="Real-time SaaS command center for MacTech Digital. Private tenant invoices remain isolated by PostgreSQL RLS."
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Registered Users" value={users.length} icon={<Users className="h-4 w-4 text-navy-800" />} />
-        <StatCard label="Businesses (Tenants)" value={businesses.length} icon={<Building2 className="h-4 w-4 text-navy-800" />} />
-        <StatCard label="Active Subscriptions" value={activeSubs} icon={<CreditCard className="h-4 w-4 text-emerald-600" />} />
-        <StatCard label="Trial Accounts" value={trialSubs} icon={<ShieldAlert className="h-4 w-4 text-blue-600" />} />
-        <StatCard label="Open Support Tickets" value={openTickets} icon={<LifeBuoy className="h-4 w-4 text-amber-600" />} />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard
+          label="Pending Payment Verifications"
+          value={pendingTx.length}
+          icon={<Clock className="h-4 w-4 text-amber-600" />}
+        />
+        <StatCard
+          label="Confirmed Subscription Revenue"
+          value={formatMoney(confirmedRevenue, 'TZS')}
+          icon={<Banknote className="h-4 w-4 text-emerald-600" />}
+        />
+        <StatCard
+          label="Active Subscriptions"
+          value={activeSubs}
+          icon={<CreditCard className="h-4 w-4 text-emerald-600" />}
+        />
+        <StatCard
+          label="Registered Users"
+          value={users.length}
+          icon={<Users className="h-4 w-4 text-navy-800" />}
+        />
+        <StatCard
+          label="Businesses (Tenants)"
+          value={businesses.length}
+          icon={<Building2 className="h-4 w-4 text-navy-800" />}
+        />
+        <StatCard
+          label={`Open Support Tickets (${trialSubs} Trials)`}
+          value={openTickets}
+          icon={<LifeBuoy className="h-4 w-4 text-blue-600" />}
+        />
+      </div>
+
+      {/* Quick Action Cards */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader
+            title={`Pending Payment Verifications (${pendingTx.length})`}
+            description="Review submitted Mobile Money / Bank references to activate accounts."
+            action={
+              <Link
+                to="/admin/subscriptions"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline"
+              >
+                Open Queue <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          <CardBody className="space-y-2.5">
+            {pendingTx.length === 0 ? (
+              <p className="text-xs text-slate-500">All submitted payments have been verified.</p>
+            ) : (
+              pendingTx.slice(0, 5).map((tx) => (
+                <div
+                  key={tx.id}
+                  className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/50 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900">{tx.business?.name || 'Business'}</p>
+                    <p className="font-mono text-[11px] text-slate-500">
+                      Ref: {tx.provider_reference || '—'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold tabular-nums text-emerald-700">
+                      {formatMoney(tx.amount, tx.currency)}
+                    </p>
+                    <Link
+                      to="/admin/subscriptions"
+                      className="text-[11px] font-semibold text-blue-600 hover:underline"
+                    >
+                      Verify →
+                    </Link>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Recent Businesses"
+            description="Latest tenant workspaces registered on Mac-Invoice."
+            action={
+              <Link
+                to="/admin/businesses"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline"
+              >
+                Manage All <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          <CardBody className="space-y-2.5">
+            {businesses.slice(0, 5).map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-slate-900">{b.name}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {b.country} • {b.default_currency}
+                  </p>
+                </div>
+                <Badge variant={b.is_suspended ? 'danger' : 'success'}>
+                  {b.is_suspended ? 'Suspended' : 'Active'}
+                </Badge>
+              </div>
+            ))}
+            {businesses.length === 0 ? (
+              <p className="text-xs text-slate-500">No businesses registered yet.</p>
+            ) : null}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );
@@ -146,7 +276,7 @@ export function AdminUsersPage() {
   );
 }
 
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function StatCard({ label, value, icon }: { label: string; value: number | string; icon: React.ReactNode }) {
   return (
     <Card>
       <CardBody className="flex items-center justify-between">
