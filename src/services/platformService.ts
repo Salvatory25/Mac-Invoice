@@ -286,13 +286,42 @@ export async function adminUpdateSubscription(params: {
   return data as Subscription;
 }
 
-export async function listAllBusinessesAdmin(): Promise<Business[]> {
+export interface AdminBusinessRow extends Business {
+  subscription?: {
+    status: Subscription['status'];
+    billing_cycle: Subscription['billing_cycle'];
+    current_period_end: string;
+  } | null;
+}
+
+export async function listAllBusinessesAdmin(): Promise<AdminBusinessRow[]> {
   const { data, error } = await supabase
     .from('businesses')
-    .select('*')
+    .select('*, subscription:subscriptions(status, billing_cycle, current_period_end)')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data as Business[]) ?? [];
+  return ((data as Array<Business & { subscription?: unknown }>) ?? []).map((row) => ({
+    ...row,
+    subscription: Array.isArray(row.subscription)
+      ? ((row.subscription[0] as AdminBusinessRow['subscription']) ?? null)
+      : ((row.subscription as AdminBusinessRow['subscription']) ?? null),
+  }));
+}
+
+export async function adminApproveBusiness(businessId: string): Promise<Business> {
+  const { data, error } = await supabase.rpc('admin_approve_business', {
+    p_business_id: businessId,
+  });
+  if (error) throw error;
+  return data as Business;
+}
+
+export async function adminDeleteBusiness(businessId: string, reason?: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_delete_business', {
+    p_business_id: businessId,
+    p_reason: reason || null,
+  });
+  if (error) throw error;
 }
 
 export async function listAllSubscriptionsAdmin(): Promise<Subscription[]> {

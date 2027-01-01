@@ -16,6 +16,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import {
   addTicketReply,
+  adminApproveBusiness,
+  adminDeleteBusiness,
   adminUpdateSubscription,
   adminVerifyPayment,
   listAllBusinessesAdmin,
@@ -294,12 +296,26 @@ export function AdminBusinessesPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const { toast } = useToast();
-  const [targetId, setTargetId] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
+  const [search, setSearch] = useState('');
+  const [suspendTargetId, setSuspendTargetId] = useState<string | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
 
   const { data: businesses = [], isLoading } = useQuery({
     queryKey: ['admin_businesses'],
     queryFn: listAllBusinessesAdmin,
+  });
+
+  const approveMut = useMutation({
+    mutationFn: (id: string) => adminApproveBusiness(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin_businesses'] });
+      qc.invalidateQueries({ queryKey: ['admin_subscriptions'] });
+      qc.invalidateQueries({ queryKey: ['admin_payment_transactions'] });
+      toast({ variant: 'success', title: 'Business approved & subscription activated!' });
+    },
+    onError: (err: Error) => toast({ variant: 'error', title: 'Approve failed', message: err.message }),
   });
 
   const suspendMut = useMutation({
@@ -307,18 +323,58 @@ export function AdminBusinessesPage() {
       toggleBusinessSuspension(id, suspend, why, user!.id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin_businesses'] });
-      setTargetId(null);
-      setReason('');
+      setSuspendTargetId(null);
+      setSuspendReason('');
       toast({ variant: 'success', title: 'Business status updated & audit logged' });
     },
     onError: (err: Error) => toast({ variant: 'error', title: 'Error', message: err.message }),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: ({ id, why }: { id: string; why: string }) => adminDeleteBusiness(id, why),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin_businesses'] });
+      qc.invalidateQueries({ queryKey: ['admin_subscriptions'] });
+      qc.invalidateQueries({ queryKey: ['admin_payment_transactions'] });
+      qc.invalidateQueries({ queryKey: ['admin_users'] });
+      setDeleteTarget(null);
+      setDeleteReason('');
+      toast({ variant: 'info', title: 'Business permanently deleted from database' });
+    },
+    onError: (err: Error) => toast({ variant: 'error', title: 'Delete failed', message: err.message }),
+  });
+
   if (isLoading) return <LoadingSpinner />;
+
+  const q = search.toLowerCase().trim();
+  const filtered = businesses.filter(
+    (b) =>
+      !q ||
+      b.name.toLowerCase().includes(q) ||
+      (b.email ?? '').toLowerCase().includes(q) ||
+      b.country.toLowerCase().includes(q)
+  );
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Registered Businesses (Tenants)" description="Manage tenant status with mandatory audit trails." />
+      <PageHeader
+        title="Registered Businesses (Tenants)"
+        description="Directly approve & activate, suspend/reactivate, or permanently delete any business from the database."
+      />
+
+      <Card className="p-4">
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search business name, email, or country..."
+            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-navy-700 focus:outline-none"
+          />
+        </div>
+      </Card>
+
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -326,64 +382,145 @@ export function AdminBusinessesPage() {
               <tr>
                 <th className="px-4 py-3">Business</th>
                 <th className="px-4 py-3">Country / Currency</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Account</th>
+                <th className="px-4 py-3">Subscription</th>
                 <th className="px-4 py-3">Created</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {businesses.map((b) => (
-                <tr key={b.id}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{b.name}</p>
-                    <p className="text-xs text-slate-500">{b.email || b.slug}</p>
-                  </td>
-                  <td className="px-4 py-3 text-xs">{b.country} • {b.default_currency}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant={b.is_suspended ? 'danger' : 'success'}>
-                      {b.is_suspended ? 'Suspended' : 'Active'}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-500">{formatDate(b.created_at)}</td>
-                  <td className="px-4 py-3 text-right">
-                    {b.is_suspended ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => suspendMut.mutate({ id: b.id, suspend: false, why: null })}
-                      >
-                        Reactivate
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="danger" onClick={() => setTargetId(b.id)}>
-                        Suspend
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((b) => {
+                const subStatus = b.subscription?.status ?? 'trialing';
+                const needsApproval = subStatus !== 'active' || b.is_suspended;
+                return (
+                  <tr key={b.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{b.name}</p>
+                      <p className="text-xs text-slate-500">{b.email || b.slug}</p>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {b.country} • {b.default_currency}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={b.is_suspended ? 'danger' : 'success'}>
+                        {b.is_suspended ? 'Suspended' : 'Active'}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={statusBadgeVariant(subStatus)}>
+                        {formatStatusLabel(subStatus)}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">{formatDate(b.created_at)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        {needsApproval ? (
+                          <Button
+                            size="sm"
+                            loading={approveMut.isPending}
+                            onClick={() => approveMut.mutate(b.id)}
+                          >
+                            Approve
+                          </Button>
+                        ) : null}
+                        {b.is_suspended ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => suspendMut.mutate({ id: b.id, suspend: false, why: null })}
+                          >
+                            Reactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSuspendTargetId(b.id)}
+                          >
+                            Suspend
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => setDeleteTarget({ id: b.id, name: b.name })}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </Card>
 
-      <Modal open={Boolean(targetId)} onClose={() => setTargetId(null)} title="Suspend Business Account" size="sm">
+      {/* Suspend Modal */}
+      <Modal
+        open={Boolean(suspendTargetId)}
+        onClose={() => setSuspendTargetId(null)}
+        title="Suspend Business Account"
+        size="sm"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (targetId) suspendMut.mutate({ id: targetId, suspend: true, why: reason });
+            if (suspendTargetId) {
+              suspendMut.mutate({ id: suspendTargetId, suspend: true, why: suspendReason });
+            }
           }}
           className="space-y-4"
         >
           <Textarea
             label="Suspension Reason (Audit Logged)"
             required
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            value={suspendReason}
+            onChange={(e) => setSuspendReason(e.target.value)}
           />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setTargetId(null)}>Cancel</Button>
-            <Button type="submit" variant="danger" loading={suspendMut.isPending}>Suspend Account</Button>
+            <Button type="button" variant="outline" onClick={() => setSuspendTargetId(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" loading={suspendMut.isPending}>
+              Suspend Account
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Permanent Delete Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title={`Permanently Delete "${deleteTarget?.name ?? ''}"`}
+        description="This permanently removes the business and all its invoices, customers, payments, and subscriptions from the database. This action cannot be undone."
+        size="sm"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (deleteTarget) {
+              deleteMut.mutate({ id: deleteTarget.id, why: deleteReason });
+            }
+          }}
+          className="space-y-4"
+        >
+          <Textarea
+            label="Deletion Reason (Recorded in Platform Audit Log)"
+            required
+            value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+            placeholder="e.g. Duplicate test workspace / Requested by business owner"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" loading={deleteMut.isPending}>
+              Delete Permanently
+            </Button>
           </div>
         </form>
       </Modal>
